@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SWYNEX Simulated Recruitment Portal — Candidate Workflow</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #273449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 2px; }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .pill.synthetic { color: var(--accent); border-color: rgba(56,189,248,0.4); }
+    .pill.pending { color: var(--amber); border-color: rgba(245,158,11,0.4); }
+    .pill.open { color: var(--green); border-color: rgba(34,197,94,0.4); }
+    .pill.closed { color: var(--muted); }
+    .pill.warn { color: var(--amber); background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.35); }
+    .pill.pass { color: var(--green); background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); }
+    .pill.fail { color: var(--red); background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.35); }
+
+    main { max-width: 1360px; margin: 0 auto; padding: 20px 24px 48px; }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .card .label { color: var(--muted); font-size: 0.8rem; }
+    .card .value { font-size: 1.6rem; font-weight: 700; margin-top: 4px; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+    }
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .panel h2 { margin: 0; font-size: 1.05rem; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    input, select, button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+    }
+    button {
+      cursor: pointer;
+      background: var(--surface-alt);
+      font-weight: 600;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-weight: 600; background: rgba(15,23,42,0.45); }
+    tr:hover td { background: rgba(56,189,248,0.04); }
+    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.8rem; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 16px;
+    }
+    .banner {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+      display: none;
+    }
+    .banner.allowed { display: block; background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.4); }
+    .banner.denied { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; }
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      margin: 8px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SWYNEX Simulated Recruitment Portal — Candidate Workflow</h1>
+      <div class="subtitle">CURRICULUM V2 / TASK 01 &bull; Local Interactive Workflow &amp; RBAC Sandbox</div>
+    </div>
+    <div class="controls">
+      <span class="pill synthetic">Synthetic Practice Data (No PII)</span>
+      <button onclick="resetSession()">Reset Session</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="cards" id="summaryCards"></section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Interactive Transition Tester (RBAC &amp; State Machine)</h2>
+        <div class="controls">
+          <select id="trAppId"></select>
+          <select id="trActor">
+            <option value="recruiter">recruiter (Reviewer)</option>
+            <option value="viewer">viewer (Read-Only)</option>
+            <option value="requester">requester (Candidate)</option>
+            <option value="agent">agent (Representative)</option>
+            <option value="owner">owner (Coordinator)</option>
+          </select>
+          <select id="trTarget">
+            <option value="pending">pending</option>
+            <option value="open">open</option>
+            <option value="interview">interview</option>
+            <option value="offer">offer</option>
+            <option value="hired">hired</option>
+            <option value="rejected">rejected</option>
+            <option value="withdrawn">withdrawn</option>
+            <option value="closed">closed</option>
+          </select>
+          <button class="primary" onclick="runTransition()">Attempt Transition</button>
+        </div>
+      </div>
+      <div id="transitionBanner" class="banner"></div>
+      <div class="subtitle">
+        Try: <code>APPLICATION-0001</code> + <code>recruiter</code> &rarr; <code>open</code> (ALLOWED) vs.
+        <code>APPLICATION-0002</code> + <code>viewer</code> &rarr; <code>open</code> (DENIED: Read-Only) vs.
+        <code>APPLICATION-0004</code> + <code>recruiter</code> &rarr; <code>open</code> (DENIED: Terminal).
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Candidate &amp; Recruiter State Table (<span id="rowCount">0</span> shown)</h2>
+        <div class="controls">
+          <input id="searchBox" type="text" placeholder="Filter application_id..." oninput="renderTable()" />
+          <select id="filterStatus" onchange="renderTable()">
+            <option value="">All statuses</option>
+            <option value="pending">pending</option>
+            <option value="open">open</option>
+            <option value="closed">closed</option>
+          </select>
+          <select id="filterReviewer" onchange="renderTable()">
+            <option value="">All reviewer_roles</option>
+            <option value="recruiter">recruiter</option>
+            <option value="viewer">viewer</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>application_id</th>
+              <th>role</th>
+              <th>status / stage</th>
+              <th>candidate_state</th>
+              <th>recruiter_state</th>
+              <th>submitted_date</th>
+              <th>reviewer_role</th>
+              <th>allowed_reviewer_transitions</th>
+              <th>allowed_submitter_transitions</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Live Input Validator (Synthetic Test Sandbox)</h2>
+          <div class="controls">
+            <button onclick="fillPreset('normal')">Normal ISO</button>
+            <button onclick="fillPreset('missing')">Missing Fields</button>
+            <button onclick="fillPreset('violation')">Invalid Date</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>application_id</label>
+            <input id="valAppId" value="APPLICATION-9001" />
+          </div>
+          <div class="field">
+            <label>role</label>
+            <input id="valRole" value="requester" />
+          </div>
+          <div class="field">
+            <label>status</label>
+            <input id="valStatus" value="pending" />
+          </div>
+          <div class="field">
+            <label>submitted_date</label>
+            <input id="valDate" value="2026-12-17T10:00:00Z" />
+          </div>
+          <div class="field">
+            <label>reviewer_role</label>
+            <input id="valReviewer" value="recruiter" />
+          </div>
+        </div>
+        <div class="controls">
+          <label style="font-size:0.82rem; color:var(--muted);">
+            <input id="valStrictIso" type="checkbox" checked /> Strict ISO date/time enforcement
+          </label>
+          <button class="primary" onclick="runValidation()">Validate Record</button>
+        </div>
+        <pre id="validationOutput">Click "Validate Record" to test input rules.</pre>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Transition Audit Log</h2>
+        </div>
+        <div id="auditLog" class="subtitle">No transitions attempted in this session yet.</div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Recorded Validation Evidence (validation/validation-results.csv)</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>test_id</th>
+              <th>test_case</th>
+              <th>expected</th>
+              <th>observed</th>
+              <th>pass_fail</th>
+              <th>evidence</th>
+            </tr>
+          </thead>
+          <tbody id="validationBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let state = { records: [], summary: {}, audit_log: [], validation_results: [] };
+
+    async function loadState() {
+      const res = await fetch('/api/state');
+      state = await res.json();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderSummary();
+      populateAppSelect();
+      renderTable();
+      renderAuditLog();
+      renderValidationTable();
+    }
+
+    function renderSummary() {
+      const s = state.summary;
+      const sc = s.status_counts || {};
+      const rc = s.reviewer_role_counts || {};
+      const rct = s.reviewer_can_transition_counts || {};
+      const cards = [
+        ['Total Applications', s.total_records || 0],
+        ['Pending (Intake)', sc.pending || 0],
+        ['Open (Active)', sc.open || 0],
+        ['Closed (Terminal)', sc.closed || 0],
+        ['Reviewer: Recruiter', rc.recruiter || 0],
+        ['Reviewer Actionable', rct['True'] || 0],
+      ];
+      document.getElementById('summaryCards').innerHTML = cards
+        .map(([label, val]) => `<div class="card"><div class="label">${label}</div><div class="value">${val}</div></div>`)
+        .join('');
+    }
+
+    function populateAppSelect() {
+      const sel = document.getElementById('trAppId');
+      const prev = sel.value;
+      sel.innerHTML = state.records
+        .map(r => `<option value="${r.application_id}">${r.application_id} (${r.workflow_stage} / ${r.reviewer_role})</option>`)
+        .join('');
+      if (prev && state.records.some(r => r.application_id === prev)) sel.value = prev;
+    }
+
+    function statusPill(status) {
+      const cls = status === 'pending' ? 'pending' : (status === 'open' ? 'open' : 'closed');
+      return `<span class="pill ${cls}">${status}</span>`;
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchBox').value.trim().toUpperCase();
+      const fs = document.getElementById('filterStatus').value;
+      const fr = document.getElementById('filterReviewer').value;
+      const filtered = state.records.filter(r =>
+        (!q || r.application_id.toUpperCase().includes(q)) &&
+        (!fs || r.status === fs) &&
+        (!fr || r.reviewer_role === fr)
+      );
+      document.getElementById('rowCount').textContent = filtered.length;
+      document.getElementById('recordsBody').innerHTML = filtered.map(r => `
+        <tr>
+          <td><code>${r.application_id}</code></td>
+          <td>${r.role}</td>
+          <td>${statusPill(r.status)} <code>${r.workflow_stage}</code></td>
+          <td><code>${r.candidate_state}</code></td>
+          <td><code>${r.recruiter_state}</code></td>
+          <td>${r.submitted_date} <span class="pill warn">${r.date_format_status}</span></td>
+          <td>${r.reviewer_role}</td>
+          <td>${r.allowed_reviewer_transitions.length ? r.allowed_reviewer_transitions.join(', ') : '<span style="color:var(--muted)">none</span>'}</td>
+          <td>${r.allowed_submitter_transitions.length ? r.allowed_submitter_transitions.join(', ') : '<span style="color:var(--muted)">none</span>'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function runTransition() {
+      const application_id = document.getElementById('trAppId').value;
+      const actor_role = document.getElementById('trActor').value;
+      const target_stage = document.getElementById('trTarget').value;
+      const res = await fetch('/api/transition', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ application_id, actor_role, target_stage })
+      });
+      const data = await res.json();
+      const r = data.result;
+      const banner = document.getElementById('transitionBanner');
+      banner.className = 'banner ' + (r.decision === 'ALLOWED' ? 'allowed' : 'denied');
+      banner.textContent = `${r.decision} [${r.code}] — ${r.application_id}: ${r.reason}`;
+      state.summary = data.summary;
+      state.records = data.records;
+      state.audit_log = data.audit_log;
+      renderAll();
+    }
+
+    async function resetSession() {
+      const res = await fetch('/api/reset', { method: 'POST' });
+      const data = await res.json();
+      state.summary = data.summary;
+      state.records = data.records;
+      state.audit_log = data.audit_log;
+      document.getElementById('transitionBanner').className = 'banner';
+      renderAll();
+    }
+
+    function fillPreset(kind) {
+      if (kind === 'normal') {
+        document.getElementById('valAppId').value = 'APPLICATION-9001';
+        document.getElementById('valRole').value = 'requester';
+        document.getElementById('valStatus').value = 'pending';
+        document.getElementById('valDate').value = '2026-12-17T10:00:00Z';
+        document.getElementById('valReviewer').value = 'recruiter';
+      } else if (kind === 'missing') {
+        document.getElementById('valAppId').value = 'APPLICATION-9002';
+        document.getElementById('valRole').value = '';
+        document.getElementById('valStatus').value = 'pending';
+        document.getElementById('valDate').value = '';
+        document.getElementById('valReviewer').value = 'recruiter';
+      } else {
+        document.getElementById('valAppId').value = 'APPLICATION-9003';
+        document.getElementById('valRole').value = 'owner';
+        document.getElementById('valStatus').value = 'pending';
+        document.getElementById('valDate').value = 'not-an-iso-date';
+        document.getElementById('valReviewer').value = 'recruiter';
+      }
+    }
+
+    async function runValidation() {
+      const payload = {
+        application_id: document.getElementById('valAppId').value,
+        role: document.getElementById('valRole').value,
+        status: document.getElementById('valStatus').value,
+        submitted_date: document.getElementById('valDate').value,
+        reviewer_role: document.getElementById('valReviewer').value,
+        strict_iso: document.getElementById('valStrictIso').checked,
+      };
+      const res = await fetch('/api/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      document.getElementById('validationOutput').textContent = JSON.stringify(data.enriched, null, 2);
+    }
+
+    function renderAuditLog() {
+      const el = document.getElementById('auditLog');
+      if (!state.audit_log.length) {
+        el.textContent = 'No transitions attempted in this session yet.';
+        return;
+      }
+      el.innerHTML = state.audit_log.slice(0, 10).map(a => `
+        <div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:0.82rem;">
+          <span class="pill ${a.decision === 'ALLOWED' ? 'pass' : 'fail'}">${a.decision}</span>
+          <code>${a.application_id}</code> (${a.actor_role}: ${a.from_stage} &rarr; ${a.to_stage}) &mdash; ${a.reason}
+        </div>
+      `).join('');
+    }
+
+    function renderValidationTable() {
+      document.getElementById('validationBody').innerHTML = (state.validation_results || []).map(v => `
+        <tr>
+          <td><code>${v.test_id}</code></td>
+          <td>${v.test_case}</td>
+          <td>${v.expected}</td>
+          <td>${v.observed}</td>
+          <td><span class="pill ${v.pass_fail === 'PASS' ? 'pass' : 'fail'}">${v.pass_fail}</span></td>
+          <td><code>${v.evidence}</code></td>
+        </tr>
+      `).join('');
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
