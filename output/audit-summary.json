@@ -1,0 +1,39 @@
+{
+  "dataset_label": "synthetic-practice-dataset",
+  "source_file": "input/practice-data.csv",
+  "total_records": 24,
+  "status_counts": {
+    "pending": 10,
+    "closed": 5,
+    "open": 9
+  },
+  "candidate_state_counts": {
+    "submitted_awaiting_review": 10,
+    "application_closed": 5,
+    "in_review_active": 9
+  },
+  "recruiter_state_counts": {
+    "intake_queue": 10,
+    "archived_closed": 5,
+    "active_screening": 9
+  },
+  "role_counts": {
+    "owner": 10,
+    "agent": 8,
+    "requester": 6
+  },
+  "reviewer_role_counts": {
+    "recruiter": 15,
+    "viewer": 9
+  },
+  "reviewer_can_transition_counts": {
+    "True": 12,
+    "False": 12
+  },
+  "date_format_status_counts": {
+    "PLACEHOLDER_SYNTHETIC": 24
+  },
+  "validation_status_counts": {
+    "WARN_NON_ISO_PLACEHOLDER": 24
+  }
+}

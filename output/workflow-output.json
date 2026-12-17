@@ -1,0 +1,496 @@
+{
+  "dataset_label": "synthetic-practice-dataset",
+  "records": [
+    {
+      "application_id": "APPLICATION-0001",
+      "role": "owner",
+      "status": "pending",
+      "submitted_date": "Submitted Date 1",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "closed",
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "open"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 1' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0002",
+      "role": "agent",
+      "status": "pending",
+      "submitted_date": "Submitted Date 2",
+      "reviewer_role": "viewer",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": false,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 2' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0003",
+      "role": "owner",
+      "status": "pending",
+      "submitted_date": "Submitted Date 3",
+      "reviewer_role": "viewer",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": false,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "closed",
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 3' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0004",
+      "role": "requester",
+      "status": "closed",
+      "submitted_date": "Submitted Date 4",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "closed",
+      "candidate_state": "application_closed",
+      "recruiter_state": "archived_closed",
+      "reviewer_can_transition": false,
+      "is_terminal": true,
+      "allowed_submitter_transitions": [],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 4' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0005",
+      "role": "agent",
+      "status": "closed",
+      "submitted_date": "Submitted Date 5",
+      "reviewer_role": "viewer",
+      "workflow_stage": "closed",
+      "candidate_state": "application_closed",
+      "recruiter_state": "archived_closed",
+      "reviewer_can_transition": false,
+      "is_terminal": true,
+      "allowed_submitter_transitions": [],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 5' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0006",
+      "role": "requester",
+      "status": "pending",
+      "submitted_date": "Submitted Date 1",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "open"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 1' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0007",
+      "role": "owner",
+      "status": "closed",
+      "submitted_date": "Submitted Date 2",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "closed",
+      "candidate_state": "application_closed",
+      "recruiter_state": "archived_closed",
+      "reviewer_can_transition": false,
+      "is_terminal": true,
+      "allowed_submitter_transitions": [],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 2' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0008",
+      "role": "agent",
+      "status": "pending",
+      "submitted_date": "Submitted Date 3",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "open"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 3' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0009",
+      "role": "agent",
+      "status": "pending",
+      "submitted_date": "Submitted Date 4",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "open"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 4' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0010",
+      "role": "requester",
+      "status": "closed",
+      "submitted_date": "Submitted Date 5",
+      "reviewer_role": "viewer",
+      "workflow_stage": "closed",
+      "candidate_state": "application_closed",
+      "recruiter_state": "archived_closed",
+      "reviewer_can_transition": false,
+      "is_terminal": true,
+      "allowed_submitter_transitions": [],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 5' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0011",
+      "role": "agent",
+      "status": "open",
+      "submitted_date": "Submitted Date 1",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "open",
+      "candidate_state": "in_review_active",
+      "recruiter_state": "active_screening",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "interview",
+        "rejected"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 1' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0012",
+      "role": "owner",
+      "status": "closed",
+      "submitted_date": "Submitted Date 2",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "closed",
+      "candidate_state": "application_closed",
+      "recruiter_state": "archived_closed",
+      "reviewer_can_transition": false,
+      "is_terminal": true,
+      "allowed_submitter_transitions": [],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 2' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0013",
+      "role": "owner",
+      "status": "pending",
+      "submitted_date": "Submitted Date 3",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "closed",
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "open"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 3' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0014",
+      "role": "requester",
+      "status": "pending",
+      "submitted_date": "Submitted Date 4",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "open"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 4' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0015",
+      "role": "owner",
+      "status": "open",
+      "submitted_date": "Submitted Date 5",
+      "reviewer_role": "viewer",
+      "workflow_stage": "open",
+      "candidate_state": "in_review_active",
+      "recruiter_state": "active_screening",
+      "reviewer_can_transition": false,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 5' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0016",
+      "role": "owner",
+      "status": "open",
+      "submitted_date": "Submitted Date 1",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "open",
+      "candidate_state": "in_review_active",
+      "recruiter_state": "active_screening",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "interview",
+        "rejected"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 1' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0017",
+      "role": "owner",
+      "status": "open",
+      "submitted_date": "Submitted Date 2",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "open",
+      "candidate_state": "in_review_active",
+      "recruiter_state": "active_screening",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "interview",
+        "rejected"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 2' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0018",
+      "role": "requester",
+      "status": "open",
+      "submitted_date": "Submitted Date 3",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "open",
+      "candidate_state": "in_review_active",
+      "recruiter_state": "active_screening",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "interview",
+        "rejected"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 3' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0019",
+      "role": "agent",
+      "status": "pending",
+      "submitted_date": "Submitted Date 4",
+      "reviewer_role": "viewer",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": false,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 4' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0020",
+      "role": "requester",
+      "status": "open",
+      "submitted_date": "Submitted Date 5",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "open",
+      "candidate_state": "in_review_active",
+      "recruiter_state": "active_screening",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "interview",
+        "rejected"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 5' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0021",
+      "role": "agent",
+      "status": "pending",
+      "submitted_date": "Submitted Date 1",
+      "reviewer_role": "viewer",
+      "workflow_stage": "pending",
+      "candidate_state": "submitted_awaiting_review",
+      "recruiter_state": "intake_queue",
+      "reviewer_can_transition": false,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 1' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0022",
+      "role": "owner",
+      "status": "open",
+      "submitted_date": "Submitted Date 2",
+      "reviewer_role": "recruiter",
+      "workflow_stage": "open",
+      "candidate_state": "in_review_active",
+      "recruiter_state": "active_screening",
+      "reviewer_can_transition": true,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [
+        "closed",
+        "interview",
+        "rejected"
+      ],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 2' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0023",
+      "role": "agent",
+      "status": "open",
+      "submitted_date": "Submitted Date 3",
+      "reviewer_role": "viewer",
+      "workflow_stage": "open",
+      "candidate_state": "in_review_active",
+      "recruiter_state": "active_screening",
+      "reviewer_can_transition": false,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 3' preserved verbatim (documented unit is ISO date/time)"
+    },
+    {
+      "application_id": "APPLICATION-0024",
+      "role": "owner",
+      "status": "open",
+      "submitted_date": "Submitted Date 4",
+      "reviewer_role": "viewer",
+      "workflow_stage": "open",
+      "candidate_state": "in_review_active",
+      "recruiter_state": "active_screening",
+      "reviewer_can_transition": false,
+      "is_terminal": false,
+      "allowed_submitter_transitions": [
+        "withdrawn"
+      ],
+      "allowed_reviewer_transitions": [],
+      "date_format_status": "PLACEHOLDER_SYNTHETIC",
+      "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+      "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 4' preserved verbatim (documented unit is ISO date/time)"
+    }
+  ]
+}
