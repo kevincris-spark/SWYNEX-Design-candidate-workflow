@@ -3,364 +3,703 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SWYNEX Simulated Recruitment Portal — Candidate Workflow</title>
+  <title>SWYNEX Recruitment Portal — Candidate Workflow</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-alt: #273449;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --green: #22c55e;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --purple: #a78bfa;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --slate-bg: #f1f5f9;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
-    header {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 18px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px 24px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
-    header h1 { margin: 0; font-size: 1.25rem; }
-    .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 2px; }
-    .pill {
-      display: inline-block;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: -0.02em;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 10px 14px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      border-radius: 0;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Layout */
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Pills & Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       padding: 3px 10px;
       border-radius: 999px;
       font-size: 0.75rem;
       font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
+      line-height: 1.3;
     }
-    .pill.synthetic { color: var(--accent); border-color: rgba(56,189,248,0.4); }
-    .pill.pending { color: var(--amber); border-color: rgba(245,158,11,0.4); }
-    .pill.open { color: var(--green); border-color: rgba(34,197,94,0.4); }
-    .pill.closed { color: var(--muted); }
-    .pill.warn { color: var(--amber); background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.35); }
-    .pill.pass { color: var(--green); background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.35); }
-    .pill.fail { color: var(--red); background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.35); }
+    .badge-synthetic { background: var(--primary-soft); color: var(--primary); border: 1px solid #bfdbfe; }
+    .badge-pending { background: var(--amber-bg); color: var(--amber); }
+    .badge-open { background: var(--green-bg); color: var(--green); }
+    .badge-closed { background: var(--slate-bg); color: var(--text-secondary); }
+    .badge-pass { background: var(--green-bg); color: var(--green); }
+    .badge-fail { background: var(--red-bg); color: var(--red); }
+    .badge-warn { background: var(--amber-bg); color: var(--amber); }
 
-    main { max-width: 1360px; margin: 0 auto; padding: 20px 24px 48px; }
-    .cards {
+    /* Buttons & Inputs */
+    button.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button.btn:hover { background: var(--surface-subtle); }
+    button.btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.btn-primary:hover { background: var(--primary-hover); }
+    button.btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+    button.btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text-secondary);
+    }
+
+    input, select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Metrics Strip */
+    .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
       margin-bottom: 20px;
     }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .stat-val {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-top: 4px;
+      letter-spacing: -0.02em;
+    }
+    .stat-hint {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Master-Detail Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
     }
-    .card .label { color: var(--muted); font-size: 0.8rem; }
-    .card .value { font-size: 1.6rem; font-weight: 700; margin-top: 4px; }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px 18px;
-      margin-bottom: 20px;
-    }
-    .panel-header {
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 12px;
     }
-    .panel h2 { margin: 0; font-size: 1.05rem; }
+    .card-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+    .card-body { padding: 18px 20px; }
 
-    .controls {
+    /* Clean Table */
+    .filter-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
     }
-    input, select, button {
-      background: var(--bg);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 10px;
-      font-size: 0.85rem;
-    }
-    button {
-      cursor: pointer;
-      background: var(--surface-alt);
-      font-weight: 600;
-    }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
-    button.primary:hover { background: #0369a1; }
+    .filter-row input { flex: 1; min-width: 160px; }
 
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td {
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
       text-align: left;
-      padding: 9px 10px;
+      padding: 10px 14px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: #fafbfc;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 14px;
       border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
-    th { color: var(--muted); font-weight: 600; background: rgba(15,23,42,0.45); }
-    tr:hover td { background: rgba(56,189,248,0.04); }
-    code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.8rem; }
+    tbody tr.clickable { cursor: pointer; transition: background 0.1s ease; }
+    tbody tr.clickable:hover { background: #f8fafc; }
+    tbody tr.clickable.selected { background: var(--primary-soft); }
+    tbody tr:last-child td { border-bottom: none; }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
-      gap: 16px;
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      background: var(--surface-subtle);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--text);
     }
-    .banner {
-      padding: 10px 14px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      font-size: 0.86rem;
-      display: none;
-    }
-    .banner.allowed { display: block; background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.4); }
-    .banner.denied { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); }
 
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-bottom: 10px;
+    /* Inspector Drawer */
+    .inspector-sticky {
+      position: sticky;
+      top: 112px;
     }
-    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
-    .field input, .field select { width: 100%; }
-    pre {
-      background: var(--bg);
-      border: 1px solid var(--border);
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kv-item {
+      background: var(--surface-subtle);
       border-radius: 8px;
       padding: 10px 12px;
-      overflow-x: auto;
-      font-size: 0.78rem;
-      margin: 8px 0 0;
     }
+    .kv-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kv-val { font-size: 0.88rem; font-weight: 600; margin-top: 2px; word-break: break-word; }
+
+    .section-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 16px 0 8px;
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .alert {
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      margin-top: 12px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert.allowed { background: var(--green-bg); color: #14532d; border: 1px solid #86efac; }
+    .alert.denied { background: var(--red-bg); color: #7f1d1d; border: 1px solid #fca5a5; }
+
+    .sandbox-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* Audit feed */
+    .audit-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .audit-item:last-child { border-bottom: none; }
+
+    /* Validation & Workflow Tabs */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 20px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .field input { width: 100%; }
+
+    .flow-diagram {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 16px;
+      background: var(--surface-subtle);
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+    .flow-node {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 145px;
+      box-shadow: var(--shadow-sm);
+    }
+    .flow-node .stage { font-weight: 700; font-size: 0.9rem; }
+    .flow-node .sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .flow-arrow { color: var(--muted); font-weight: 700; font-size: 1.1rem; }
+
+    pre.json-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      margin: 12px 0 0;
+    }
+    ul.clean-list { margin: 8px 0 0; padding-left: 20px; color: var(--text-secondary); }
+    ul.clean-list li { margin-bottom: 6px; }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>SWYNEX Simulated Recruitment Portal — Candidate Workflow</h1>
-      <div class="subtitle">CURRICULUM V2 / TASK 01 &bull; Local Interactive Workflow &amp; RBAC Sandbox</div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">SW</div>
+        <div>
+          <h1>Simulated Recruitment Portal</h1>
+          <div class="brand-sub">Candidate &amp; Recruiter Workflow &bull; Task 01</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="badge badge-synthetic">Synthetic Practice Data (24 Records)</span>
+        <button class="btn btn-ghost btn-sm" onclick="resetSession()">Reset Session</button>
+      </div>
     </div>
-    <div class="controls">
-      <span class="pill synthetic">Synthetic Practice Data (No PII)</span>
-      <button onclick="resetSession()">Reset Session</button>
-    </div>
+    <nav class="tabs-bar" aria-label="Portal views">
+      <button class="tab-btn active" data-tab="board" onclick="switchTab('board')">Applications &amp; Transitions</button>
+      <button class="tab-btn" data-tab="workflow" onclick="switchTab('workflow')">Workflow &amp; Permissions</button>
+      <button class="tab-btn" data-tab="validation" onclick="switchTab('validation')">Validator &amp; Test Evidence</button>
+      <button class="tab-btn" data-tab="notes" onclick="switchTab('notes')">Decisions &amp; Limitations</button>
+    </nav>
   </header>
 
   <main>
-    <section class="cards" id="summaryCards"></section>
+    <!-- TAB 1: APPLICATIONS & TRANSITIONS -->
+    <section id="tab-board" class="tab-panel active">
+      <div class="stats-grid" id="summaryCards"></div>
 
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Interactive Transition Tester (RBAC &amp; State Machine)</h2>
-        <div class="controls">
-          <select id="trAppId"></select>
-          <select id="trActor">
-            <option value="recruiter">recruiter (Reviewer)</option>
-            <option value="viewer">viewer (Read-Only)</option>
-            <option value="requester">requester (Candidate)</option>
-            <option value="agent">agent (Representative)</option>
-            <option value="owner">owner (Coordinator)</option>
-          </select>
-          <select id="trTarget">
-            <option value="pending">pending</option>
-            <option value="open">open</option>
-            <option value="interview">interview</option>
-            <option value="offer">offer</option>
-            <option value="hired">hired</option>
-            <option value="rejected">rejected</option>
-            <option value="withdrawn">withdrawn</option>
-            <option value="closed">closed</option>
-          </select>
-          <button class="primary" onclick="runTransition()">Attempt Transition</button>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Applications (<span id="rowCount">0</span>)</h2>
+            <span class="brand-sub">Click any row to inspect states &amp; test transitions</span>
+          </div>
+          <div class="filter-row">
+            <input id="searchBox" type="text" placeholder="Search application ID (e.g. 0004)..." oninput="renderTable()" />
+            <select id="filterStatus" onchange="renderTable()">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="open">Open</option>
+              <option value="closed">Closed</option>
+            </select>
+            <select id="filterReviewer" onchange="renderTable()">
+              <option value="">All Reviewers</option>
+              <option value="recruiter">Recruiter</option>
+              <option value="viewer">Viewer (Read-Only)</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Application</th>
+                  <th>Submitter</th>
+                  <th>Status</th>
+                  <th>Candidate State</th>
+                  <th>Recruiter State</th>
+                  <th>Reviewer</th>
+                </tr>
+              </thead>
+              <tbody id="recordsBody"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
-      <div id="transitionBanner" class="banner"></div>
-      <div class="subtitle">
-        Try: <code>APPLICATION-0001</code> + <code>recruiter</code> &rarr; <code>open</code> (ALLOWED) vs.
-        <code>APPLICATION-0002</code> + <code>viewer</code> &rarr; <code>open</code> (DENIED: Read-Only) vs.
-        <code>APPLICATION-0004</code> + <code>recruiter</code> &rarr; <code>open</code> (DENIED: Terminal).
-      </div>
-    </section>
 
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Candidate &amp; Recruiter State Table (<span id="rowCount">0</span> shown)</h2>
-        <div class="controls">
-          <input id="searchBox" type="text" placeholder="Filter application_id..." oninput="renderTable()" />
-          <select id="filterStatus" onchange="renderTable()">
-            <option value="">All statuses</option>
-            <option value="pending">pending</option>
-            <option value="open">open</option>
-            <option value="closed">closed</option>
-          </select>
-          <select id="filterReviewer" onchange="renderTable()">
-            <option value="">All reviewer_roles</option>
-            <option value="recruiter">recruiter</option>
-            <option value="viewer">viewer</option>
-          </select>
+        <div class="inspector-sticky">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" id="inspTitle">Select an Application</h2>
+              <span id="inspBadge"></span>
+            </div>
+            <div class="card-body" id="inspectorBody">
+              <div class="brand-sub">Choose a row from the table to view its candidate/recruiter state mapping and test transitions.</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header">
+              <h2 class="card-title">Session Audit Log</h2>
+              <span class="brand-sub" id="auditCount">0 events</span>
+            </div>
+            <div class="card-body" id="auditLog">
+              <div class="brand-sub">No transitions attempted in this session yet.</div>
+            </div>
+          </div>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>application_id</th>
-              <th>role</th>
-              <th>status / stage</th>
-              <th>candidate_state</th>
-              <th>recruiter_state</th>
-              <th>submitted_date</th>
-              <th>reviewer_role</th>
-              <th>allowed_reviewer_transitions</th>
-              <th>allowed_submitter_transitions</th>
-            </tr>
-          </thead>
-          <tbody id="recordsBody"></tbody>
-        </table>
       </div>
     </section>
 
-    <div class="grid-2">
-      <section class="panel">
-        <div class="panel-header">
-          <h2>Live Input Validator (Synthetic Test Sandbox)</h2>
-          <div class="controls">
-            <button onclick="fillPreset('normal')">Normal ISO</button>
-            <button onclick="fillPreset('missing')">Missing Fields</button>
-            <button onclick="fillPreset('violation')">Invalid Date</button>
-          </div>
+    <!-- TAB 2: WORKFLOW & PERMISSIONS -->
+    <section id="tab-workflow" class="tab-panel">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <h2 class="card-title">Candidate &amp; Recruiter Lifecycle</h2>
+          <span class="badge badge-synthetic">Core Statuses: pending &rarr; open &rarr; closed</span>
         </div>
-        <div class="form-grid">
-          <div class="field">
-            <label>application_id</label>
-            <input id="valAppId" value="APPLICATION-9001" />
+        <div class="card-body">
+          <div class="flow-diagram">
+            <div class="flow-node">
+              <div class="stage">draft</div>
+              <div class="sub">Candidate: drafting<br/>Recruiter: not_visible</div>
+            </div>
+            <span class="flow-arrow">&rarr;</span>
+            <div class="flow-node">
+              <div class="stage">pending</div>
+              <div class="sub">Candidate: awaiting review<br/>Recruiter: intake_queue</div>
+            </div>
+            <span class="flow-arrow">&rarr;</span>
+            <div class="flow-node">
+              <div class="stage">open</div>
+              <div class="sub">Candidate: in_review_active<br/>Recruiter: active_screening</div>
+            </div>
+            <span class="flow-arrow">&rarr;</span>
+            <div class="flow-node">
+              <div class="stage">interview &rarr; offer</div>
+              <div class="sub">Candidate: interview / offer<br/>Recruiter: interview / pending</div>
+            </div>
+            <span class="flow-arrow">&rarr;</span>
+            <div class="flow-node">
+              <div class="stage">closed / hired / rejected</div>
+              <div class="sub">Terminal (Immutable)</div>
+            </div>
           </div>
-          <div class="field">
-            <label>role</label>
-            <input id="valRole" value="requester" />
-          </div>
-          <div class="field">
-            <label>status</label>
-            <input id="valStatus" value="pending" />
-          </div>
-          <div class="field">
-            <label>submitted_date</label>
-            <input id="valDate" value="2026-12-17T10:00:00Z" />
-          </div>
-          <div class="field">
-            <label>reviewer_role</label>
-            <input id="valReviewer" value="recruiter" />
-          </div>
-        </div>
-        <div class="controls">
-          <label style="font-size:0.82rem; color:var(--muted);">
-            <input id="valStrictIso" type="checkbox" checked /> Strict ISO date/time enforcement
-          </label>
-          <button class="primary" onclick="runValidation()">Validate Record</button>
-        </div>
-        <pre id="validationOutput">Click "Validate Record" to test input rules.</pre>
-      </section>
 
-      <section class="panel">
-        <div class="panel-header">
-          <h2>Transition Audit Log</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rule ID</th>
+                  <th>From Stage</th>
+                  <th>To Stage</th>
+                  <th>Allowed Actors</th>
+                  <th>Blocked / Denied</th>
+                </tr>
+              </thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
         </div>
-        <div id="auditLog" class="subtitle">No transitions attempted in this session yet.</div>
-      </section>
-    </div>
-
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Recorded Validation Evidence (validation/validation-results.csv)</h2>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>test_id</th>
-              <th>test_case</th>
-              <th>expected</th>
-              <th>observed</th>
-              <th>pass_fail</th>
-              <th>evidence</th>
-            </tr>
-          </thead>
-          <tbody id="validationBody"></tbody>
-        </table>
+    </section>
+
+    <!-- TAB 3: VALIDATOR & TEST EVIDENCE -->
+    <section id="tab-validation" class="tab-panel">
+      <div class="two-col" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Live Input Validator</h2>
+            <div class="quick-actions">
+              <button class="btn btn-sm" onclick="fillPreset('normal')">Normal ISO</button>
+              <button class="btn btn-sm" onclick="fillPreset('missing')">Missing Input</button>
+              <button class="btn btn-sm" onclick="fillPreset('violation')">Bad Date</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field"><label>application_id</label><input id="valAppId" value="APPLICATION-9001" /></div>
+              <div class="field"><label>role</label><input id="valRole" value="requester" /></div>
+              <div class="field"><label>status</label><input id="valStatus" value="pending" /></div>
+              <div class="field"><label>submitted_date</label><input id="valDate" value="2026-12-17T10:00:00Z" /></div>
+              <div class="field"><label>reviewer_role</label><input id="valReviewer" value="recruiter" /></div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <label style="font-size:0.84rem; color:var(--text-secondary); display:flex; align-items:center; gap:6px;">
+                <input id="valStrictIso" type="checkbox" checked /> Enforce strict ISO-8601 date/time
+              </label>
+              <button class="btn btn-primary" onclick="runValidation()">Validate Record</button>
+            </div>
+            <div id="valSummaryBanner" class="alert"></div>
+            <pre id="validationOutput" class="json-box">Click "Validate Record" to run schema &amp; unit validation.</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Recorded Validation Evidence (T01–T05)</h2>
+            <span class="badge badge-pass">5 / 5 Passed</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Test Case</th>
+                  <th>Expected vs. Observed</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody id="validationBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DECISIONS & LIMITATIONS -->
+    <section id="tab-notes" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Key Assumptions &amp; Design Decisions</h2>
+          </div>
+          <div class="card-body">
+            <ul class="clean-list">
+              <li><strong>Original inputs preserved untouched:</strong> <code>input/practice-data.csv</code> (24 records, 5 fields) is never modified; transitions run on an in-memory session copy and CLI outputs write separately to <code>output/</code>.</li>
+              <li><strong>No silent value replacement:</strong> <code>data-dictionary.csv</code> specifies <code>ISO date/time</code> for <code>submitted_date</code>, while the practice file uses <code>Submitted Date 1</code>–<code>5</code>. Values are preserved verbatim and flagged as <code>PLACEHOLDER_SYNTHETIC</code> (failing only in strict ISO mode).</li>
+              <li><strong>RBAC enforcement:</strong> <code>viewer</code> is strictly read-only (9 records); <code>requester</code>/<code>agent</code>/<code>owner</code> cannot self-advance screening; <code>recruiter</code> drives review transitions.</li>
+              <li><strong>Terminal immutability:</strong> <code>closed</code>, <code>hired</code>, <code>rejected</code>, and <code>withdrawn</code> cannot transition backward in-place.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Known Limitations &amp; Scope</h2>
+          </div>
+          <div class="card-body">
+            <ul class="clean-list">
+              <li><strong>Simulated sandbox:</strong> No persistent database, external auth provider, or PII; all data is synthetic practice data.</li>
+              <li><strong>Session state:</strong> Transitions tested in this web UI live in memory and can be restored anytime using <strong>Reset Session</strong>.</li>
+              <li><strong>Reproducibility:</strong> All outputs and validation tests can be reproduced offline with Python standard library via <code>py src/workflow_engine.py</code> and <code>py -m unittest -v tests/test_workflow.py</code>.</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
   <script>
-    let state = { records: [], summary: {}, audit_log: [], validation_results: [] };
+    let state = { records: [], summary: {}, audit_log: [], transition_rules: [], validation_results: [] };
+    let selectedAppId = 'APPLICATION-0001';
+    let lastTransitionAlert = null;
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === `tab-${tabName}`);
+      });
+    }
 
     async function loadState() {
       const res = await fetch('/api/state');
       state = await res.json();
+      if (!state.records.some(r => r.application_id === selectedAppId) && state.records.length) {
+        selectedAppId = state.records[0].application_id;
+      }
       renderAll();
     }
 
     function renderAll() {
       renderSummary();
-      populateAppSelect();
       renderTable();
+      renderInspector();
       renderAuditLog();
+      renderRulesTable();
       renderValidationTable();
+    }
+
+    function statusBadge(status) {
+      const cls = status === 'pending' ? 'badge-pending' : (status === 'open' ? 'badge-open' : 'badge-closed');
+      return `<span class="badge ${cls}">${status}</span>`;
     }
 
     function renderSummary() {
       const s = state.summary;
       const sc = s.status_counts || {};
-      const rc = s.reviewer_role_counts || {};
       const rct = s.reviewer_can_transition_counts || {};
       const cards = [
-        ['Total Applications', s.total_records || 0],
-        ['Pending (Intake)', sc.pending || 0],
-        ['Open (Active)', sc.open || 0],
-        ['Closed (Terminal)', sc.closed || 0],
-        ['Reviewer: Recruiter', rc.recruiter || 0],
-        ['Reviewer Actionable', rct['True'] || 0],
+        ['Total Applications', s.total_records || 0, 'Synthetic practice batch'],
+        ['Pending Intake', sc.pending || 0, 'Awaiting initial review'],
+        ['Open Screening', sc.open || 0, 'Active pipeline records'],
+        ['Closed (Terminal)', sc.closed || 0, 'Immutable final state'],
+        ['Reviewer Actionable', rct['True'] || 0, 'Assigned to recruiter'],
       ];
       document.getElementById('summaryCards').innerHTML = cards
-        .map(([label, val]) => `<div class="card"><div class="label">${label}</div><div class="value">${val}</div></div>`)
-        .join('');
-    }
-
-    function populateAppSelect() {
-      const sel = document.getElementById('trAppId');
-      const prev = sel.value;
-      sel.innerHTML = state.records
-        .map(r => `<option value="${r.application_id}">${r.application_id} (${r.workflow_stage} / ${r.reviewer_role})</option>`)
-        .join('');
-      if (prev && state.records.some(r => r.application_id === prev)) sel.value = prev;
-    }
-
-    function statusPill(status) {
-      const cls = status === 'pending' ? 'pending' : (status === 'open' ? 'open' : 'closed');
-      return `<span class="pill ${cls}">${status}</span>`;
+        .map(([label, val, hint]) => `
+          <div class="stat-card">
+            <div class="stat-label">${label}</div>
+            <div class="stat-val">${val}</div>
+            <div class="stat-hint">${hint}</div>
+          </div>
+        `).join('');
     }
 
     function renderTable() {
@@ -374,34 +713,108 @@
       );
       document.getElementById('rowCount').textContent = filtered.length;
       document.getElementById('recordsBody').innerHTML = filtered.map(r => `
-        <tr>
-          <td><code>${r.application_id}</code></td>
+        <tr class="clickable ${r.application_id === selectedAppId ? 'selected' : ''}" onclick="selectRecord('${r.application_id}')">
+          <td><strong>${r.application_id}</strong></td>
           <td>${r.role}</td>
-          <td>${statusPill(r.status)} <code>${r.workflow_stage}</code></td>
+          <td>${statusBadge(r.workflow_stage)}</td>
           <td><code>${r.candidate_state}</code></td>
           <td><code>${r.recruiter_state}</code></td>
-          <td>${r.submitted_date} <span class="pill warn">${r.date_format_status}</span></td>
-          <td>${r.reviewer_role}</td>
-          <td>${r.allowed_reviewer_transitions.length ? r.allowed_reviewer_transitions.join(', ') : '<span style="color:var(--muted)">none</span>'}</td>
-          <td>${r.allowed_submitter_transitions.length ? r.allowed_submitter_transitions.join(', ') : '<span style="color:var(--muted)">none</span>'}</td>
+          <td>${r.reviewer_role === 'viewer' ? '<span class="badge badge-warn">viewer</span>' : 'recruiter'}</td>
         </tr>
       `).join('');
     }
 
-    async function runTransition() {
-      const application_id = document.getElementById('trAppId').value;
-      const actor_role = document.getElementById('trActor').value;
-      const target_stage = document.getElementById('trTarget').value;
+    function selectRecord(appId) {
+      selectedAppId = appId;
+      lastTransitionAlert = null;
+      renderTable();
+      renderInspector();
+    }
+
+    function renderInspector() {
+      const r = state.records.find(x => x.application_id === selectedAppId);
+      if (!r) return;
+      document.getElementById('inspTitle').textContent = r.application_id;
+      document.getElementById('inspBadge').innerHTML = statusBadge(r.workflow_stage);
+
+      const quickButtons = [];
+      r.allowed_reviewer_transitions.forEach(t => {
+        quickButtons.push(`<button class="btn btn-primary btn-sm" onclick="executeTransition('${r.application_id}','${r.reviewer_role}','${t}')">As ${r.reviewer_role}: &rarr; ${t}</button>`);
+      });
+      r.allowed_submitter_transitions.forEach(t => {
+        quickButtons.push(`<button class="btn btn-sm" onclick="executeTransition('${r.application_id}','${r.role}','${t}')">As ${r.role}: &rarr; ${t}</button>`);
+      });
+
+      const alertHtml = lastTransitionAlert
+        ? `<div class="alert show ${lastTransitionAlert.decision === 'ALLOWED' ? 'allowed' : 'denied'}">
+             <strong>${lastTransitionAlert.decision} (${lastTransitionAlert.code})</strong><br/>
+             ${lastTransitionAlert.reason}
+           </div>`
+        : '';
+
+      document.getElementById('inspectorBody').innerHTML = `
+        <div class="kv-grid">
+          <div class="kv-item">
+            <div class="kv-label">Candidate View</div>
+            <div class="kv-val"><code>${r.candidate_state}</code></div>
+          </div>
+          <div class="kv-item">
+            <div class="kv-label">Recruiter View</div>
+            <div class="kv-val"><code>${r.recruiter_state}</code></div>
+          </div>
+          <div class="kv-item">
+            <div class="kv-label">Submitter / Reviewer</div>
+            <div class="kv-val">${r.role} / ${r.reviewer_role}</div>
+          </div>
+          <div class="kv-item">
+            <div class="kv-label">Submitted Date</div>
+            <div class="kv-val">${r.submitted_date} <span class="badge badge-warn" style="margin-left:4px;">${r.date_format_status}</span></div>
+          </div>
+        </div>
+
+        <div class="section-label">Permitted One-Click Actions</div>
+        <div class="quick-actions">
+          ${quickButtons.length ? quickButtons.join('') : '<span class="brand-sub">No transitions permitted (terminal state or read-only viewer).</span>'}
+        </div>
+
+        <div class="section-label">Test Any Actor &amp; Target (RBAC Sandbox)</div>
+        <div class="sandbox-row">
+          <select id="inspActor">
+            <option value="recruiter" ${r.reviewer_role === 'recruiter' ? 'selected' : ''}>recruiter (Reviewer)</option>
+            <option value="viewer" ${r.reviewer_role === 'viewer' ? 'selected' : ''}>viewer (Read-Only)</option>
+            <option value="requester" ${r.role === 'requester' ? 'selected' : ''}>requester (Candidate)</option>
+            <option value="agent" ${r.role === 'agent' ? 'selected' : ''}>agent (Representative)</option>
+            <option value="owner" ${r.role === 'owner' ? 'selected' : ''}>owner (Coordinator)</option>
+          </select>
+          <select id="inspTarget">
+            <option value="open">open</option>
+            <option value="interview">interview</option>
+            <option value="offer">offer</option>
+            <option value="hired">hired</option>
+            <option value="rejected">rejected</option>
+            <option value="withdrawn">withdrawn</option>
+            <option value="closed">closed</option>
+          </select>
+        </div>
+        <button class="btn" style="width:100%;" onclick="executeFromSandbox('${r.application_id}')">Test Transition Rule</button>
+        ${alertHtml}
+      `;
+    }
+
+    function executeFromSandbox(appId) {
+      const actor = document.getElementById('inspActor').value;
+      const target = document.getElementById('inspTarget').value;
+      executeTransition(appId, actor, target);
+    }
+
+    async function executeTransition(application_id, actor_role, target_stage) {
       const res = await fetch('/api/transition', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ application_id, actor_role, target_stage })
       });
       const data = await res.json();
-      const r = data.result;
-      const banner = document.getElementById('transitionBanner');
-      banner.className = 'banner ' + (r.decision === 'ALLOWED' ? 'allowed' : 'denied');
-      banner.textContent = `${r.decision} [${r.code}] — ${r.application_id}: ${r.reason}`;
+      lastTransitionAlert = data.result;
       state.summary = data.summary;
       state.records = data.records;
       state.audit_log = data.audit_log;
@@ -411,11 +824,53 @@
     async function resetSession() {
       const res = await fetch('/api/reset', { method: 'POST' });
       const data = await res.json();
+      lastTransitionAlert = null;
       state.summary = data.summary;
       state.records = data.records;
       state.audit_log = data.audit_log;
-      document.getElementById('transitionBanner').className = 'banner';
       renderAll();
+    }
+
+    function renderAuditLog() {
+      document.getElementById('auditCount').textContent = `${state.audit_log.length} events`;
+      const el = document.getElementById('auditLog');
+      if (!state.audit_log.length) {
+        el.innerHTML = '<div class="brand-sub">No transitions attempted in this session yet.</div>';
+        return;
+      }
+      el.innerHTML = state.audit_log.slice(0, 8).map(a => `
+        <div class="audit-item">
+          <span class="badge ${a.decision === 'ALLOWED' ? 'badge-pass' : 'badge-fail'}">${a.decision}</span>
+          <strong>${a.application_id}</strong> &middot; ${a.actor_role}: <code>${a.from_stage}</code> &rarr; <code>${a.to_stage}</code>
+          <div class="brand-sub" style="margin-top:3px;">${a.reason}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderRulesTable() {
+      const allActors = ['requester', 'agent', 'owner', 'recruiter', 'viewer'];
+      const rows = (state.transition_rules || []).map(rule => {
+        const denied = allActors.filter(a => !rule.allowed_actors.includes(a));
+        return `
+          <tr>
+            <td><code>${rule.transition_id}</code></td>
+            <td><code>${rule.from_stage}</code></td>
+            <td><code>${rule.to_stage}</code></td>
+            <td>${rule.allowed_actors.join(', ')}</td>
+            <td style="color:var(--muted);">${denied.join(', ')}</td>
+          </tr>
+        `;
+      });
+      rows.push(`
+        <tr>
+          <td><code>TR-TERM</code></td>
+          <td><code>closed / hired / rejected / withdrawn</code></td>
+          <td><em>Any</em></td>
+          <td><em>None</em></td>
+          <td style="color:var(--red); font-weight:600;">All roles denied (Terminal)</td>
+        </tr>
+      `);
+      document.getElementById('rulesBody').innerHTML = rows.join('');
     }
 
     function fillPreset(kind) {
@@ -455,32 +910,23 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      document.getElementById('validationOutput').textContent = JSON.stringify(data.enriched, null, 2);
-    }
-
-    function renderAuditLog() {
-      const el = document.getElementById('auditLog');
-      if (!state.audit_log.length) {
-        el.textContent = 'No transitions attempted in this session yet.';
-        return;
-      }
-      el.innerHTML = state.audit_log.slice(0, 10).map(a => `
-        <div style="padding:8px 0; border-bottom:1px solid var(--border); font-size:0.82rem;">
-          <span class="pill ${a.decision === 'ALLOWED' ? 'pass' : 'fail'}">${a.decision}</span>
-          <code>${a.application_id}</code> (${a.actor_role}: ${a.from_stage} &rarr; ${a.to_stage}) &mdash; ${a.reason}
-        </div>
-      `).join('');
+      const e = data.enriched;
+      const banner = document.getElementById('valSummaryBanner');
+      banner.className = 'alert show ' + (e.validation_status === 'PASS' ? 'allowed' : 'denied');
+      banner.innerHTML = `<strong>${e.validation_status}</strong> &bull; Date status: <code>${e.date_format_status}</code> &bull; ${e.validation_notes}`;
+      document.getElementById('validationOutput').textContent = JSON.stringify(e, null, 2);
     }
 
     function renderValidationTable() {
       document.getElementById('validationBody').innerHTML = (state.validation_results || []).map(v => `
         <tr>
           <td><code>${v.test_id}</code></td>
-          <td>${v.test_case}</td>
-          <td>${v.expected}</td>
-          <td>${v.observed}</td>
-          <td><span class="pill ${v.pass_fail === 'PASS' ? 'pass' : 'fail'}">${v.pass_fail}</span></td>
-          <td><code>${v.evidence}</code></td>
+          <td><strong>${v.test_case}</strong><div class="brand-sub" style="margin-top:2px;"><code>${v.evidence}</code></div></td>
+          <td>
+            <div style="font-size:0.8rem;"><strong>Expected:</strong> ${v.expected}</div>
+            <div style="font-size:0.8rem; margin-top:4px; color:var(--text-secondary);"><strong>Observed:</strong> ${v.observed}</div>
+          </td>
+          <td><span class="badge ${v.pass_fail === 'PASS' ? 'badge-pass' : 'badge-fail'}">${v.pass_fail}</span></td>
         </tr>
       `).join('');
     }
