@@ -1,0 +1,15 @@
+test_t01_normal_input_practice_batch_and_lifecycle (tests.test_workflow.TestCandidateWorkflow.test_t01_normal_input_practice_batch_and_lifecycle)
+T01: Normal input -- supplied 24-record CSV and full ISO-8601 lifecycle. ... ok
+test_t02_missing_or_empty_input (tests.test_workflow.TestCandidateWorkflow.test_t02_missing_or_empty_input)
+T02: Missing/empty input -- empty CSV rejected and blank fields never silently filled. ... ok
+test_t03_constraint_violation_rbac_terminal_and_unit (tests.test_workflow.TestCandidateWorkflow.test_t03_constraint_violation_rbac_terminal_and_unit)
+T03: Constraint violation -- viewer RBAC denial, terminal immutability, and strict ISO. ... ok
+test_t04_candidate_cannot_self_approve_screening (tests.test_workflow.TestCandidateWorkflow.test_t04_candidate_cannot_self_approve_screening)
+T04: Submitter role (requester) cannot self-advance pending -> open. ... ok
+test_t05_duplicate_application_id_rejected (tests.test_workflow.TestCandidateWorkflow.test_t05_duplicate_application_id_rejected)
+T05: Duplicate application_id within a batch is flagged as FAIL. ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.018s
+
+OK
