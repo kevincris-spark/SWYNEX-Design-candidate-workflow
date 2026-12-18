@@ -1,15 +1,11 @@
-# SWYNEX | HR & Recruitment Management Portal (CURRICULUM V2 / TASK 01)
+# SWYNEX – Recruitment Portal (Task 01: Design Candidate Workflow)
 
-**Simulated Recruitment Portal — Full-Stack Application & Workflow Design**  
-**Data Notice:** All records (`APPLICATION-0001`–`APPLICATION-0024`), user accounts (`recruiter_admin`, `audit_viewer`, `candidate_*`), and test fixtures (`APPLICATION-9XXX`) are **synthetic / fictional practice data**. No real candidate/customer records, PII, credentials, or API keys are included.
+**Scope:** Strictly **Task 01 (Design Candidate Workflow)** of the SWYNEX Full Stack Development Internship. Tasks 2, 3, and 4 (backend API integration, full recruiter portal, and deployment) are intentionally out of scope.  
+**Data Notice:** All records (`APPLICATION-0001`–`APPLICATION-0024`) and synthetic validation fixtures (`APPLICATION-9XXX`) are fictional practice data with zero PII or credentials.
 
 ---
 
-## 1. Architecture & Repository Structure
-
-- **Backend:** Python **FastAPI** + **SQLite** REST API ([`backend/main.py`](backend/main.py), [`backend/database.py`](backend/database.py))
-- **Frontend:** **React 18 + Tailwind CSS + Lucide Icons + Chart.js** ([`frontend/index.html`](frontend/index.html))
-- **Core Workflow Engine (CLI):** Python standard-library engine ([`src/workflow_engine.py`](src/workflow_engine.py))
+## 1. Repository Structure
 
 | Path | Purpose | Status |
 |---|---|---|
@@ -18,78 +14,64 @@
 | [`input/data-dictionary.csv`](input/data-dictionary.csv) | Original supplied field definitions & units | **Unmodified** |
 | [`input/validation-template.csv`](input/validation-template.csv) | Original supplied validation template (`T01`–`T03`) | **Unmodified** |
 | [`work/working-copy.csv`](work/working-copy.csv) | Initial working copy created prior to processing | Working baseline |
-| [`work/initial-assumptions.md`](work/initial-assumptions.md) | Documented field inventory, units, and input assumptions | Documentation |
-| [`workflow/candidate-recruiter-workflow.md`](workflow/candidate-recruiter-workflow.md) | Candidate & recruiter state mapping, diagram, and permissions matrix | **Deliverable: Workflow** |
-| [`schema/application-schema.json`](schema/application-schema.json) | JSON Schema (Draft 2020-12) for input/output records | **Deliverable: Schema** |
-| [`schema/database-schema.sql`](schema/database-schema.sql) | Relational SQLite DDL (6 tables with PKs, FKs, CHECK constraints) | **Deliverable: DB Schema** |
-| [`schema/database-erd.md`](schema/database-erd.md) | Relational database design documentation | **Deliverable: DB Docs** |
-| [`backend/database.py`](backend/database.py) | SQLite schema initializer and deterministic CSV seeder | Backend DB |
-| [`backend/main.py`](backend/main.py) | FastAPI REST endpoints with server-side RBAC enforcement | Backend API |
-| [`frontend/index.html`](frontend/index.html) | Responsive HR & Recruitment SaaS frontend (Light & Dark modes) | Frontend UI |
-| [`src/workflow_engine.py`](src/workflow_engine.py) | Standalone CLI workflow engine & validator | Reproducible CLI |
-| [`output/workflow-output.csv`](output/workflow-output.csv) | Processed working output CSV (24 records enriched) | **Deliverable: Output** |
+| [`work/initial-assumptions.md`](work/initial-assumptions.md) | Documented field inventory, units, and assumptions | Documentation |
+| [`workflow/candidate-recruiter-workflow.md`](workflow/candidate-recruiter-workflow.md) | Task 01 state definitions (`Pending → Open → Closed`) and permission matrix | **Deliverable: Workflow** |
+| [`schema/application-schema.json`](schema/application-schema.json) | JSON Schema (Draft 2020-12) for supplied fields & proposed extensions | **Deliverable: Schema** |
+| [`src/workflow_engine.py`](src/workflow_engine.py) | Python CLI workflow & validation engine | Reproducible CLI |
+| [`output/workflow-output.csv`](output/workflow-output.csv) | Processed working output CSV (24 records mapped) | **Deliverable: Output** |
 | [`output/workflow-output.json`](output/workflow-output.json) | Processed working output JSON | **Deliverable: Output** |
 | [`output/audit-summary.json`](output/audit-summary.json) | Aggregate counts across statuses, roles, and date checks | **Deliverable: Output** |
-| [`tests/test_workflow.py`](tests/test_workflow.py) | Unit tests for workflow engine & CSV rules (`T01`–`T05`) | Unit tests |
-| [`tests/test_api.py`](tests/test_api.py) | End-to-end FastAPI + SQLite API & RBAC integration tests | API tests |
-| [`validation/validation-results.csv`](validation/validation-results.csv) | Recorded CLI validation results (`T01`–`T05`) | **Deliverable: Evidence** |
+| [`index.html`](index.html) | Task 01 React + Tailwind + Lucide frontend prototype (local CSV parsing, Light/Dark mode) | **Interactive UI** |
+| [`src/serve_task01.py`](src/serve_task01.py) | Minimal static HTTP server for local preview | Local preview server |
+| [`tests/test_workflow.py`](tests/test_workflow.py) | Automated validation tests (`T01`–`T04`) | Validation tests |
+| [`validation/validation-results.csv`](validation/validation-results.csv) | Recorded CLI validation results (`T01`–`T04`) | **Deliverable: Evidence** |
 | [`validation/test-evidence.log`](validation/test-evidence.log) | Executed `unittest` verification log | **Deliverable: Evidence** |
 
 ---
 
-## 2. Workflow, RBAC & Data Preservation Rules
+## 2. Workflow & Permission Rules (Proposed Task 01 Design)
 
-- **Lifecycle States:** `Pending` → `Open` → `Closed` (`Closed` is strictly terminal and immutable).
-- **Permitted Transitions:** `Pending → Open`, `Pending → Closed`, `Open → Closed` (enforced in SQLite `workflow_transitions` and FastAPI).
+- **Supplied Statuses (`practice-data.csv`):** `Pending` (10), `Open` (9), `Closed` (5). No extra statuses are silently introduced.
+- **Permitted Transitions:**
+  - `Pending → Open` — **Recruiter**
+  - `Pending → Closed` — **Recruiter**
+  - `Open → Closed` — **Recruiter**
+  - `Closed → Any state` — **Not permitted** (`Closed` is terminal)
 - **Role Separation:**
-  - Application `role` (`owner`, `agent`, `requester`) describes the submitter classification from `practice-data.csv`.
-  - Portal / `reviewer_role` (`recruiter`, `viewer`, plus synthetic `candidate` demo view) controls authorization.
-  - **Backend Enforcement:** `viewer` and `candidate` accounts receive `HTTP 403` from FastAPI on any status transition attempt, with `DENIED` logged to `application_status_history`.
-- **No Silent Modification:** Placeholder `submitted_date` strings (`Submitted Date 1`–`5`) are preserved verbatim alongside a `date_format_status = PLACEHOLDER_SYNTHETIC` flag.
-- **Validation Discipline:** In the live portal database, `validation_results` seeds `T01`–`T03` as `PENDING` until explicitly executed or recorded with observed evidence.
+  - **`reviewer_role`** (`recruiter`, `viewer`) governs workflow permissions (`Recruiter`: View, Review, Change status, Close; `Viewer`: View only).
+  - **Application `role`** (`owner`, `agent`, `requester`) is preserved separately and not confused with reviewer permissions.
+- **No Silent Value Modification:** `submitted_date` placeholder strings (`Submitted Date 1`–`5`) are preserved verbatim and flagged `PLACEHOLDER_SYNTHETIC`.
 
 ---
 
-## 3. Setup & How to Run
-
-### Run the Full-Stack Portal (FastAPI + SQLite + React UI)
+## 3. How to Run Locally
 
 ```powershell
-# 1. Create virtual environment and install dependencies
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# 1. Preview the Task 01 interactive frontend (http://localhost:8000/)
+py src/serve_task01.py --port 8000
 
-# 2. Start the FastAPI server (auto-initializes swynex_portal.db from input/*.csv)
-.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
-
-Open **`http://localhost:8000/`** in your browser (or inspect API docs at `http://localhost:8000/docs`).
-
-### Run CLI Output Generation & All Automated Tests
-
-```powershell
-# Regenerate CLI working outputs
+# 2. Regenerate CLI workflow outputs
 py src/workflow_engine.py --input input/practice-data.csv --output-dir output
 
-# Run workflow unit tests + FastAPI integration tests
-.\.venv\Scripts\python.exe -m unittest -v tests/test_workflow.py tests/test_api.py
+# 3. Run automated validation tests
+py -m unittest -v tests/test_workflow.py
 ```
 
 ---
 
 ## 4. Assumptions & Limitations
 
-- **Synthetic Ownership Mapping:** Because `practice-data.csv` does not include candidate account IDs, synthetic candidate logins (`candidate_requester`, `candidate_agent`, `candidate_owner`) map to the CSV `role` column to demonstrate applicant-scoped tracking.
-- **Placeholder Dates:** `submitted_date` values (`Submitted Date 1`–`5`) are retained verbatim rather than converted to guessed timestamps.
-- **Sandbox Scope:** Local SQLite database (`swynex_portal.db`) for simulated internship demonstration; no external auth provider or production credentials.
+- **Proposed Workflow Assumptions:** State descriptions (`Pending`, `Open`, `Closed`), transition rules, and `Recruiter`/`Viewer` permissions are proposed Task 01 definitions documented for simulation.
+- **Candidate Visibility:** Since `practice-data.csv` contains no candidate login accounts, candidate-facing visibility is modeled as read-only status tracking without inventing candidate credentials.
+- **Scope Boundary:** This deliverable implements Task 01 only (no Task 2 API, Task 3 recruiter dashboard, or Task 4 deployment).
 
 ---
 
 ## 5. Submission Checklist Verification
 
-- [x] **Workflow and schema:** [`workflow/candidate-recruiter-workflow.md`](workflow/candidate-recruiter-workflow.md), [`schema/application-schema.json`](schema/application-schema.json), [`schema/database-schema.sql`](schema/database-schema.sql).
+- [x] **Workflow and schema:** [`workflow/candidate-recruiter-workflow.md`](workflow/candidate-recruiter-workflow.md) and [`schema/application-schema.json`](schema/application-schema.json).
 - [x] **Working files open successfully; input and output files identifiable:** Separated under `input/`, `work/`, and `output/`.
 - [x] **README/report describes tools, steps, assumptions, and limitations:** Documented above and in [`work/initial-assumptions.md`](work/initial-assumptions.md).
-- [x] **Map candidate and recruiter states with transition permissions:** Enforced in FastAPI + SQLite and visualized in the Candidate Workflow & Role Management pages.
-- [x] **At least three validation cases include expected result, observed result, and evidence:** Recorded in [`validation/validation-results.csv`](validation/validation-results.csv) and executable live in the Validation & Testing page.
-- [x] **Submission hygiene:** Zero passwords, API keys, or real PII; all sample data labeled synthetic.
+- [x] **Map candidate and recruiter states with transition permissions:** Demonstrated in specs, CLI engine, and interactive Task 01 UI (`index.html`).
+- [x] **At least three validation cases include expected, observed, and evidence:** Recorded in [`validation/validation-results.csv`](validation/validation-results.csv) and [`validation/test-evidence.log`](validation/test-evidence.log).
+- [x] **Submission hygiene:** Zero secrets, zero real PII, all sample data labeled synthetic.

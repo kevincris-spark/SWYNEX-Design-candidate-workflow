@@ -1,74 +1,48 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://swynex.example/schemas/candidate-workflow-application.schema.json",
-  "title": "Simulated Recruitment Portal — Candidate Application & Workflow Schema",
-  "description": "Schema for raw input records (practice-data.csv / data-dictionary.csv), enriched workflow state output, and transition audit events. All data is synthetic.",
+  "$id": "https://swynex.example/schemas/task01-candidate-workflow.schema.json",
+  "title": "SWYNEX Task 01 — Candidate Workflow Schema",
+  "description": "Schema for supplied practice-data.csv fields and clearly labeled proposed Task 01 workflow extensions.",
   "type": "object",
   "$defs": {
     "ApplicationId": {
       "type": "string",
       "pattern": "^APPLICATION-[0-9]{4,}$",
-      "description": "Synthetic application identifier; preserve as text (unit: text string, e.g. APPLICATION-0001)."
+      "description": "Supplied CSV field: synthetic identifier preserved as text."
     },
-    "SubmitterRole": {
+    "ApplicationRole": {
       "type": "string",
       "enum": ["owner", "agent", "requester"],
-      "description": "Applicant/submitter-side role from practice-data.csv."
+      "description": "Supplied CSV field: application role (separate from reviewer_role)."
     },
-    "PortalStatus": {
+    "ApplicationStatus": {
       "type": "string",
       "enum": ["pending", "open", "closed"],
-      "description": "Core portal application status from practice-data.csv."
-    },
-    "WorkflowStage": {
-      "type": "string",
-      "enum": [
-        "draft",
-        "pending",
-        "open",
-        "interview",
-        "offer",
-        "withdrawn",
-        "rejected",
-        "hired",
-        "closed"
-      ],
-      "description": "Granular workflow stage mapped onto core PortalStatus."
+      "description": "Supplied CSV field: strictly Pending, Open, or Closed."
     },
     "ReviewerRole": {
       "type": "string",
       "enum": ["recruiter", "viewer"],
-      "description": "Reviewer role determining review transition permissions (recruiter = read/write, viewer = read-only)."
+      "description": "Supplied CSV field: reviewer permission role."
     },
     "SubmittedDateStrictISO": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})?)?$",
-      "description": "Strict ISO 8601 date/time unit documented in data-dictionary.csv."
+      "description": "Documented ISO date/time unit from data-dictionary.csv."
     },
     "SubmittedDatePracticePlaceholder": {
       "type": "string",
       "pattern": "^Submitted Date [1-9][0-9]*$",
-      "description": "Fictional placeholder date label present in practice-data.csv (flagged as PLACEHOLDER_SYNTHETIC; never silently overwritten)."
+      "description": "Placeholder date label present in practice-data.csv (preserved verbatim)."
     },
-    "DateFormatStatus": {
-      "type": "string",
-      "enum": ["VALID_ISO_8601", "PLACEHOLDER_SYNTHETIC", "MISSING", "INVALID_FORMAT"],
-      "description": "Audit classification for submitted_date unit compliance."
-    },
-    "RawApplicationInput": {
+    "SuppliedApplicationRecord": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "application_id",
-        "role",
-        "status",
-        "submitted_date",
-        "reviewer_role"
-      ],
+      "required": ["application_id", "role", "status", "submitted_date", "reviewer_role"],
       "properties": {
         "application_id": { "$ref": "#/$defs/ApplicationId" },
-        "role": { "$ref": "#/$defs/SubmitterRole" },
-        "status": { "$ref": "#/$defs/PortalStatus" },
+        "role": { "$ref": "#/$defs/ApplicationRole" },
+        "status": { "$ref": "#/$defs/ApplicationStatus" },
         "submitted_date": {
           "oneOf": [
             { "$ref": "#/$defs/SubmittedDateStrictISO" },
@@ -78,26 +52,9 @@
         "reviewer_role": { "$ref": "#/$defs/ReviewerRole" }
       }
     },
-    "StrictApplicationInput": {
+    "ProposedWorkflowExtensionRecord": {
       "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "application_id",
-        "role",
-        "status",
-        "submitted_date",
-        "reviewer_role"
-      ],
-      "properties": {
-        "application_id": { "$ref": "#/$defs/ApplicationId" },
-        "role": { "$ref": "#/$defs/SubmitterRole" },
-        "status": { "$ref": "#/$defs/PortalStatus" },
-        "submitted_date": { "$ref": "#/$defs/SubmittedDateStrictISO" },
-        "reviewer_role": { "$ref": "#/$defs/ReviewerRole" }
-      }
-    },
-    "EnrichedWorkflowRecord": {
-      "type": "object",
+      "description": "Proposed Task 01 extension fields derived without modifying supplied CSV fields.",
       "additionalProperties": false,
       "required": [
         "application_id",
@@ -105,65 +62,38 @@
         "status",
         "submitted_date",
         "reviewer_role",
-        "workflow_stage",
-        "candidate_state",
-        "recruiter_state",
+        "candidate_visibility_label",
+        "recruiter_state_label",
         "reviewer_can_transition",
         "is_terminal",
-        "allowed_submitter_transitions",
-        "allowed_reviewer_transitions",
+        "allowed_next_statuses",
         "date_format_status",
         "validation_status",
         "validation_notes"
       ],
       "properties": {
         "application_id": { "$ref": "#/$defs/ApplicationId" },
-        "role": { "$ref": "#/$defs/SubmitterRole" },
-        "status": { "$ref": "#/$defs/PortalStatus" },
+        "role": { "$ref": "#/$defs/ApplicationRole" },
+        "status": { "$ref": "#/$defs/ApplicationStatus" },
         "submitted_date": { "type": "string", "minLength": 1 },
         "reviewer_role": { "$ref": "#/$defs/ReviewerRole" },
-        "workflow_stage": { "$ref": "#/$defs/WorkflowStage" },
-        "candidate_state": { "type": "string" },
-        "recruiter_state": { "type": "string" },
+        "candidate_visibility_label": { "type": "string" },
+        "recruiter_state_label": { "type": "string" },
         "reviewer_can_transition": { "type": "boolean" },
         "is_terminal": { "type": "boolean" },
-        "allowed_submitter_transitions": {
+        "allowed_next_statuses": {
           "type": "array",
-          "items": { "$ref": "#/$defs/WorkflowStage" }
+          "items": { "$ref": "#/$defs/ApplicationStatus" }
         },
-        "allowed_reviewer_transitions": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/WorkflowStage" }
+        "date_format_status": {
+          "type": "string",
+          "enum": ["VALID_ISO_8601", "PLACEHOLDER_SYNTHETIC", "MISSING", "INVALID_FORMAT"]
         },
-        "date_format_status": { "$ref": "#/$defs/DateFormatStatus" },
         "validation_status": {
           "type": "string",
           "enum": ["PASS", "WARN_NON_ISO_PLACEHOLDER", "FAIL"]
         },
         "validation_notes": { "type": "string" }
-      }
-    },
-    "TransitionAuditEvent": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "application_id",
-        "actor_role",
-        "from_stage",
-        "to_stage",
-        "decision",
-        "reason"
-      ],
-      "properties": {
-        "application_id": { "$ref": "#/$defs/ApplicationId" },
-        "actor_role": {
-          "type": "string",
-          "enum": ["owner", "agent", "requester", "recruiter", "viewer"]
-        },
-        "from_stage": { "$ref": "#/$defs/WorkflowStage" },
-        "to_stage": { "$ref": "#/$defs/WorkflowStage" },
-        "decision": { "type": "string", "enum": ["ALLOWED", "DENIED"] },
-        "reason": { "type": "string" }
       }
     }
   },
@@ -171,7 +101,7 @@
     "dataset_label": { "type": "string", "const": "synthetic-practice-dataset" },
     "records": {
       "type": "array",
-      "items": { "$ref": "#/$defs/EnrichedWorkflowRecord" }
+      "items": { "$ref": "#/$defs/ProposedWorkflowExtensionRecord" }
     }
   },
   "required": ["dataset_label", "records"]

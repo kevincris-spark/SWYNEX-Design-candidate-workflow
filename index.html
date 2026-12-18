@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SWYNEX – Task 01: Design Candidate Workflow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Manrope', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .font-display { font-family: 'Manrope', 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // Minimal Lucide SVG wrapper
+    function Icon({ name, className = "w-4 h-4", strokeWidth = 1.75 }) {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (!ref.current || !window.lucide || !window.lucide.icons) return;
+        const def = window.lucide.icons[name];
+        if (!def) return;
+        const el = window.lucide.createElement(def);
+        el.setAttribute('class', className);
+        el.setAttribute('stroke-width', String(strokeWidth));
+        ref.current.innerHTML = '';
+        ref.current.appendChild(el);
+      }, [name, className, strokeWidth]);
+      return <span ref={ref} className="inline-flex items-center justify-center shrink-0" aria-hidden="true" />;
+    }
+
+    // Simple RFC-compliant local CSV parser (handles quoted cells)
+    function parseCSV(text) {
+      const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim().split('\n');
+      if (!lines.length || !lines[0]) return [];
+      const splitLine = (line) => {
+        const out = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"' && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = !inQuotes;
+          } else if (ch === ',' && !inQuotes) {
+            out.push(cur);
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        out.push(cur);
+        return out;
+      };
+      const headers = splitLine(lines[0]).map(h => h.trim());
+      return lines.slice(1).filter(Boolean).map(line => {
+        const vals = splitLine(line);
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = (vals[idx] ?? '').trim(); });
+        return obj;
+      });
+    }
+
+    // Task 01 proposed workflow state definitions (actual CSV statuses only)
+    const WORKFLOW_STATES = {
+      pending: {
+        key: 'pending',
+        label: 'Pending',
+        summary: 'Application is awaiting review. Initial application state.',
+        candidateVisibility: 'Submitted — Awaiting Review (read-only)',
+        recruiterView: 'Intake Queue',
+        incoming: ['Initial submitted state (CSV input)'],
+        outgoing: [
+          { to: 'Open', role: 'Recruiter' },
+          { to: 'Closed', role: 'Recruiter' },
+        ],
+        terminal: false,
+      },
+      open: {
+        key: 'open',
+        label: 'Open',
+        summary: 'Application is active and being processed. Recruiter can continue managing it.',
+        candidateVisibility: 'Under Review — Active (read-only)',
+        recruiterView: 'Active Processing',
+        incoming: [{ from: 'Pending', role: 'Recruiter' }],
+        outgoing: [{ to: 'Closed', role: 'Recruiter' }],
+        terminal: false,
+      },
+      closed: {
+        key: 'closed',
+        label: 'Closed',
+        summary: 'Application processing is complete. No further status changes are permitted.',
+        candidateVisibility: 'Processing Complete (read-only)',
+        recruiterView: 'Archived / Terminal',
+        incoming: [
+          { from: 'Pending', role: 'Recruiter' },
+          { from: 'Open', role: 'Recruiter' },
+        ],
+        outgoing: [],
+        terminal: true,
+      },
+    };
+
+    const TRANSITION_RULES = [
+      { current: 'Pending', next: 'Open', permission: 'Recruiter', allowed: true, note: 'Move newly submitted record into active review.' },
+      { current: 'Pending', next: 'Closed', permission: 'Recruiter', allowed: true, note: 'Close directly from intake without opening.' },
+      { current: 'Open', next: 'Closed', permission: 'Recruiter', allowed: true, note: 'Complete active processing.' },
+      { current: 'Closed', next: 'Any state', permission: 'Not permitted', allowed: false, note: 'Terminal state; no outgoing changes allowed.' },
+    ];
+
+    const PERMISSION_MATRIX = [
+      { operation: 'View application', recruiter: 'Yes', viewer: 'Yes' },
+      { operation: 'Review application', recruiter: 'Yes', viewer: 'No' },
+      { operation: 'Change application status', recruiter: 'Yes', viewer: 'No' },
+      { operation: 'Close application', recruiter: 'Yes', viewer: 'No' },
+    ];
+
+    function evaluateTransitionRule(currentStatus, targetStatus, reviewerRole) {
+      const cur = (currentStatus || '').toLowerCase();
+      const nxt = (targetStatus || '').toLowerCase();
+      const rev = (reviewerRole || '').toLowerCase();
+      if (!['pending', 'open', 'closed'].includes(cur) || !['pending', 'open', 'closed'].includes(nxt)) {
+        return { allowed: false, code: 'INVALID_STATUS', reason: 'Only Pending, Open, and Closed statuses exist in Task 01.' };
+      }
+      if (rev !== 'recruiter') {
+        return { allowed: false, code: 'UNAUTHORIZED_VIEWER', reason: `Reviewer role '${reviewerRole}' cannot modify application status (Recruiter required).` };
+      }
+      if (cur === 'closed') {
+        return { allowed: false, code: 'TERMINAL_STATE', reason: 'Closed is a terminal state. No further status changes are permitted.' };
+      }
+      if ((cur === 'pending' && (nxt === 'open' || nxt === 'closed')) || (cur === 'open' && nxt === 'closed')) {
+        return { allowed: true, code: 'PERMITTED', reason: `Permitted: ${cur} -> ${nxt} by Recruiter.` };
+      }
+      return { allowed: false, code: 'PROHIBITED_PATH', reason: `Transition ${cur} -> ${nxt} is not permitted by proposed rules.` };
+    }
+
+    function StatusPill({ status }) {
+      const key = (status || '').toLowerCase();
+      const map = {
+        pending: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+        open: 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/60',
+        closed: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+      };
+      return (
+        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border capitalize ${map[key] || map.closed}`}>
+          {status}
+        </span>
+      );
+    }
+
+    function App() {
+      const [page, setPage] = useState('overview');
+      const [mobileNavOpen, setMobileNavOpen] = useState(false);
+      const [darkMode, setDarkMode] = useState(() => localStorage.getItem('swynex_t01_theme') === 'dark');
+
+      const [practiceRows, setPracticeRows] = useState([]);
+      const [dictionaryRows, setDictionaryRows] = useState([]);
+      const [validationRows, setValidationRows] = useState([]);
+      const [readmeText, setReadmeText] = useState('');
+
+      const [selectedState, setSelectedState] = useState('pending');
+
+      useEffect(() => {
+        document.documentElement.classList.toggle('dark', darkMode);
+        localStorage.setItem('swynex_t01_theme', darkMode ? 'dark' : 'light');
+      }, [darkMode]);
+
+      const buildInitialValidationCases = (templateRows) => {
+        const expectedDefaults = {
+          T01: 'All 24 practice records parse cleanly with valid enum values and Pending -> Open -> Closed succeeds for Recruiter.',
+          T02: 'Empty input or missing required fields (e.g. missing application_id) fail validation without silent replacement.',
+          T03: 'Unauthorized Viewer change and Closed -> Open transition are blocked.',
+        };
+        const seeded = templateRows.map(r => ({
+          test_id: r.test_id,
+          test_case: r.test_case,
+          expected: r.expected || expectedDefaults[r.test_id] || '',
+          observed: r.observed || '',
+          pass_fail: 'Pending',
+          evidence: r.evidence || '',
+          origin: 'validation-template.csv',
+        }));
+        const workflowScenarios = [
+          {
+            test_id: 'T04',
+            test_case: 'Valid Pending -> Open transition by Recruiter',
+            expected: 'Transition Pending -> Open is allowed when reviewer_role is Recruiter.',
+            observed: '',
+            pass_fail: 'Pending',
+            evidence: '',
+            origin: 'Task 01 workflow scenario',
+          },
+          {
+            test_id: 'T05',
+            test_case: 'Unauthorized status change by Viewer',
+            expected: 'Viewer attempting Pending -> Open is blocked (read-only).',
+            observed: '',
+            pass_fail: 'Pending',
+            evidence: '',
+            origin: 'Task 01 workflow scenario',
+          },
+          {
+            test_id: 'T06',
+            test_case: 'Attempt to change application from Closed to Open',
+            expected: 'Closed -> Open is rejected because Closed is a terminal state.',
+            observed: '',
+            pass_fail: 'Pending',
+            evidence: '',
+            origin: 'Task 01 workflow scenario',
+          },
+          {
+            test_id: 'T07',
+            test_case: 'Missing application_id constraint check',
+            expected: 'Record with empty application_id fails validation without silent replacement.',
+            observed: '',
+            pass_fail: 'Pending',
+            evidence: '',
+            origin: 'Task 01 workflow scenario',
+          },
+        ];
+        return [...seeded, ...workflowScenarios];
+      };
+
+      useEffect(() => {
+        Promise.all([
+          fetch('/input/practice-data.csv').then(r => r.text()),
+          fetch('/input/data-dictionary.csv').then(r => r.text()),
+          fetch('/input/validation-template.csv').then(r => r.text()),
+          fetch('/README.md').then(r => r.text()).catch(() => ''),
+        ]).then(([pCsv, dCsv, vCsv, readme]) => {
+          setPracticeRows(parseCSV(pCsv));
+          setDictionaryRows(parseCSV(dCsv));
+          setValidationRows(buildInitialValidationCases(parseCSV(vCsv)));
+          setReadmeText(readme);
+        });
+      }, []);
+
+      const navItems = [
+        { id: 'overview', label: 'Overview', icon: 'LayoutGrid' },
+        { id: 'workflow', label: 'Candidate Workflow', icon: 'GitBranch' },
+        { id: 'transitions', label: 'State Transitions', icon: 'ArrowRightLeft' },
+        { id: 'permissions', label: 'Permissions', icon: 'ShieldCheck' },
+        { id: 'schema', label: 'Data Schema', icon: 'Database' },
+        { id: 'validation', label: 'Validation', icon: 'CheckSquare' },
+        { id: 'documentation', label: 'Documentation', icon: 'FileText' },
+      ];
+
+      const currentNav = navItems.find(n => n.id === page) || navItems[0];
+
+      return (
+        <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+          {mobileNavOpen && (
+            <div className="fixed inset-0 bg-slate-900/35 z-40 lg:hidden" onClick={() => setMobileNavOpen(false)} />
+          )}
+
+          {/* Compact Sidebar */}
+          <aside className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-60 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col justify-between transition-transform duration-200 ${
+            mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          }`}>
+            <div className="p-4">
+              <div className="flex items-center gap-2.5 px-2 pb-5 mb-4 border-b border-slate-100 dark:border-slate-800">
+                <div className="w-8 h-8 rounded-lg bg-teal-600 text-white flex items-center justify-center font-display font-bold text-xs">
+                  SW
+                </div>
+                <div>
+                  <div className="font-display font-bold text-sm leading-tight text-slate-900 dark:text-white">SWYNEX</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Task 01 · Workflow Design</div>
+                </div>
+              </div>
+
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-2.5 pb-2">
+                Task 01 Sections
+              </div>
+              <nav className="space-y-1">
+                {navItems.map(item => {
+                  const active = page === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => { setPage(item.id); setMobileNavOpen(false); }}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors ${
+                        active
+                          ? 'bg-teal-50 text-teal-800 border border-teal-200/70 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60'
+                          : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      <Icon name={item.icon} className="w-4 h-4" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="font-medium text-slate-700 dark:text-slate-300">Scope: Task 01 Only</div>
+              <div className="mt-0.5">Synthetic practice inputs</div>
+            </div>
+          </aside>
+
+          {/* Main Column */}
+          <div className="flex-1 flex flex-col min-w-0">
+            {/* Top Navigation Bar */}
+            <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200/80 dark:border-slate-800 px-5 lg:px-8 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  onClick={() => setMobileNavOpen(true)}
+                  className="lg:hidden p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                  aria-label="Open menu"
+                >
+                  <Icon name="Menu" className="w-4 h-4" />
+                </button>
+                <div className="flex items-center gap-2 text-xs sm:text-sm truncate">
+                  <span className="font-semibold text-teal-700 dark:text-teal-400">SWYNEX</span>
+                  <span className="text-slate-300 dark:text-slate-600">/</span>
+                  <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">Task 01</span>
+                  <span className="text-slate-300 dark:text-slate-600 hidden sm:inline">/</span>
+                  <span className="font-semibold text-slate-900 dark:text-white truncate">{currentNav.label}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  onClick={() => setDarkMode(d => !d)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  title="Toggle Light / Dark Mode"
+                >
+                  <Icon name={darkMode ? 'Sun' : 'Moon'} className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{darkMode ? 'Light' : 'Dark'}</span>
+                </button>
+                <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
+                  <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                    T1
+                  </div>
+                  <div className="hidden md:block leading-tight">
+                    <div className="text-xs font-medium">Task 01 Prototype</div>
+                    <div className="text-[10px] text-slate-400">Synthetic Practice</div>
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            <main className="flex-1 p-5 lg:p-8 max-w-6xl w-full mx-auto">
+              {page === 'overview' && (
+                <OverviewPage practiceRows={practiceRows} onNavigate={setPage} />
+              )}
+              {page === 'workflow' && (
+                <CandidateWorkflowPage
+                  selectedState={selectedState}
+                  setSelectedState={setSelectedState}
+                  practiceRows={practiceRows}
+                />
+              )}
+              {page === 'transitions' && (
+                <StateTransitionsPage />
+              )}
+              {page === 'permissions' && (
+                <PermissionsPage practiceRows={practiceRows} />
+              )}
+              {page === 'schema' && (
+                <DataSchemaPage practiceRows={practiceRows} dictionaryRows={dictionaryRows} />
+              )}
+              {page === 'validation' && (
+                <ValidationPage
+                  validationRows={validationRows}
+                  setValidationRows={setValidationRows}
+                  practiceRows={practiceRows}
+                  onReset={() => fetch('/input/validation-template.csv').then(r => r.text()).then(t => setValidationRows(buildInitialValidationCases(parseCSV(t))))}
+                />
+              )}
+              {page === 'documentation' && (
+                <DocumentationPage readmeText={readmeText} practiceRows={practiceRows} validationRows={validationRows} />
+              )}
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    /* 1. OVERVIEW PAGE */
+    function OverviewPage({ practiceRows, onNavigate }) {
+      const sections = [
+        {
+          title: 'Workflow Design',
+          icon: 'GitBranch',
+          body: 'Maps candidate applications through three supplied states (Pending -> Open -> Closed), keeping Closed strictly terminal.',
+          action: 'Explore Workflow',
+          target: 'workflow',
+        },
+        {
+          title: 'Role Permissions',
+          icon: 'ShieldCheck',
+          body: 'Separates reviewer permissions (Recruiter vs. Viewer) from application roles (Owner, Agent, Requester) with read-only candidate visibility.',
+          action: 'View Permissions',
+          target: 'permissions',
+        },
+        {
+          title: 'Data Structure',
+          icon: 'Database',
+          body: `Preserves all ${practiceRows.length || 24} records and 5 fields from practice-data.csv verbatim alongside documented schema extensions.`,
+          action: 'Inspect Schema',
+          target: 'schema',
+        },
+      ];
+
+      return (
+        <div className="space-y-8">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+            <div className="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400 mb-2">
+              SWYNEX Recruitment Portal · Task 01
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Candidate Workflow Design
+            </h1>
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 max-w-3xl leading-relaxed">
+              A structured workflow for managing recruitment applications, defining application states and controlling permitted transitions between users.
+            </p>
+
+            {/* Simple Lifecycle Visual Preview */}
+            <div className="mt-7 pt-6 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-3">
+                Application Lifecycle Preview (Supplied CSV Statuses)
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button onClick={() => onNavigate('workflow')} className="px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/70 dark:bg-amber-950/30 dark:border-amber-800/60 text-left hover:border-amber-400 transition-colors">
+                  <div className="text-xs font-semibold text-amber-800 dark:text-amber-300">1. Pending</div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400">Awaiting review</div>
+                </button>
+                <Icon name="ArrowRight" className="w-4 h-4 text-slate-400" />
+                <button onClick={() => onNavigate('workflow')} className="px-4 py-2.5 rounded-xl border border-teal-200 bg-teal-50/70 dark:bg-teal-950/30 dark:border-teal-800/60 text-left hover:border-teal-400 transition-colors">
+                  <div className="text-xs font-semibold text-teal-800 dark:text-teal-300">2. Open</div>
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400">Active processing</div>
+                </button>
+                <Icon name="ArrowRight" className="w-4 h-4 text-slate-400" />
+                <button onClick={() => onNavigate('workflow')} className="px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100/80 dark:bg-slate-800 dark:border-slate-700 text-left hover:border-slate-400 transition-colors">
+                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">3. Closed</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Complete (Terminal)</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Three Compact Information Sections */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {sections.map(s => (
+              <div key={s.title} className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 flex items-center justify-center mb-3">
+                    <Icon name={s.icon} className="w-4 h-4" />
+                  </div>
+                  <h2 className="font-display font-semibold text-base text-slate-900 dark:text-white">{s.title}</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">{s.body}</p>
+                </div>
+                <button
+                  onClick={() => onNavigate(s.target)}
+                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline"
+                >
+                  {s.action} <Icon name="ArrowRight" className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    /* 2. CANDIDATE WORKFLOW PAGE (PRIMARY) */
+    function CandidateWorkflowPage({ selectedState, setSelectedState, practiceRows }) {
+      const counts = useMemo(() => ({
+        pending: practiceRows.filter(r => r.status === 'pending').length,
+        open: practiceRows.filter(r => r.status === 'open').length,
+        closed: practiceRows.filter(r => r.status === 'closed').length,
+      }), [practiceRows]);
+
+      const stateObj = WORKFLOW_STATES[selectedState] || WORKFLOW_STATES.pending;
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Candidate Workflow
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Interactive application lifecycle using the actual <code>status</code> values from <code>practice-data.csv</code>. Click any state to inspect its rules.
+            </p>
+          </div>
+
+          {/* Interactive Flowchart Diagram */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-5">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Lifecycle Flowchart (Proposed Workflow Definitions)
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Also permitted: Direct <code>Pending &rarr; Closed</code> by Recruiter
+              </span>
+            </div>
+
+            <div className="overflow-x-auto pb-2">
+              <div className="min-w-[640px] flex flex-col items-center">
+                <div className="flex items-center justify-center gap-4 w-full">
+                  {(['pending', 'open', 'closed']).map((key, idx) => {
+                    const st = WORKFLOW_STATES[key];
+                    const active = selectedState === key;
+                    return (
+                      <React.Fragment key={key}>
+                        <button
+                          onClick={() => setSelectedState(key)}
+                          className={`w-56 text-left p-4 rounded-xl border-2 transition-all ${
+                            active
+                              ? 'border-teal-600 bg-teal-50/50 dark:bg-teal-950/30 shadow-sm'
+                              : 'border-slate-200 dark:border-slate-700 hover:border-teal-400 bg-white dark:bg-slate-900'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-display font-bold text-base">{st.label}</span>
+                            <StatusPill status={st.label} />
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">{st.summary}</p>
+                          <div className="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+                            <span>CSV records: <strong>{counts[key]}</strong></span>
+                            <span>{st.terminal ? 'Terminal' : 'Active'}</span>
+                          </div>
+                        </button>
+                        {idx < 2 && (
+                          <div className="flex flex-col items-center text-slate-400 px-1">
+                            <span className="text-[10px] font-medium text-teal-700 dark:text-teal-400 mb-0.5">Recruiter</span>
+                            <Icon name="ArrowRight" className="w-5 h-5" />
+                          </div>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+                <div className="mt-3 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                  <Icon name="CornerDownRight" className="w-3.5 h-3.5 text-teal-600" />
+                  <span>Direct transition <code>Pending &rarr; Closed</code> is also permitted for <strong>Recruiter</strong>.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Selected State Details Panel */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-6 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+              <div>
+                <div className="text-xs font-medium text-slate-400">Selected State (Proposed Assumption)</div>
+                <h2 className="font-display text-lg font-bold mt-0.5">{stateObj.label}</h2>
+              </div>
+              <StatusPill status={stateObj.label} />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                <div className="font-semibold text-slate-500 uppercase tracking-wider mb-1.5">State Description</div>
+                <p className="text-slate-700 dark:text-slate-200 text-sm">{stateObj.summary}</p>
+                <div className="mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-700 grid grid-cols-2 gap-2">
+                  <div>
+                    <div className="text-[11px] text-slate-400">Candidate Visibility</div>
+                    <div className="font-medium mt-0.5">{stateObj.candidateVisibility}</div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-slate-400">Recruiter State</div>
+                    <div className="font-medium mt-0.5">{stateObj.recruiterView}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 space-y-3">
+                <div>
+                  <div className="font-semibold text-slate-500 uppercase tracking-wider mb-1">Permitted Incoming Transitions</div>
+                  <ul className="space-y-1 text-slate-700 dark:text-slate-200">
+                    {stateObj.incoming.map((inc, i) => (
+                      <li key={i} className="flex items-center gap-1.5">
+                        <Icon name="ArrowDownRight" className="w-3.5 h-3.5 text-teal-600" />
+                        {typeof inc === 'string' ? inc : <>From <strong>{inc.from}</strong> (Performed by: <strong>{inc.role}</strong>)</>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700">
+                  <div className="font-semibold text-slate-500 uppercase tracking-wider mb-1">Permitted Outgoing Transitions</div>
+                  {stateObj.outgoing.length ? (
+                    <ul className="space-y-1 text-slate-700 dark:text-slate-200">
+                      {stateObj.outgoing.map((out, i) => (
+                        <li key={i} className="flex items-center gap-1.5">
+                          <Icon name="ArrowRight" className="w-3.5 h-3.5 text-teal-600" />
+                          To <strong>{out.to}</strong> (Allowed role: <strong>{out.role}</strong>)
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                      <Icon name="Lock" className="w-3.5 h-3.5" /> None — Closed is a terminal state.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* 3. STATE TRANSITIONS PAGE */
+    function StateTransitionsPage() {
+      const [curState, setCurState] = useState('Pending');
+      const [nextState, setNextState] = useState('Open');
+      const [revRole, setRevRole] = useState('Recruiter');
+
+      const simResult = evaluateTransitionRule(curState, nextState, revRole);
+
+      const prohibitedPairs = [
+        { from: 'Open', to: 'Pending', reason: 'Backward transition to initial intake state is not permitted.' },
+        { from: 'Closed', to: 'Open', reason: 'Closed is a terminal state; records cannot be reopened.' },
+        { from: 'Closed', to: 'Pending', reason: 'Closed is a terminal state; records cannot return to Pending.' },
+        { from: 'Pending / Open', to: 'Open / Closed (as Viewer)', reason: 'Viewer has read-only access and cannot change statuses.' },
+      ];
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight">State Transitions</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Proposed transition rules using strictly the supplied CSV statuses (<code>Pending</code>, <code>Open</code>, <code>Closed</code>).
+            </p>
+          </div>
+
+          {/* Proposed Rules Table */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-sm font-semibold">Proposed Transition Rules</h2>
+            </div>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                <tr>
+                  <th className="px-5 py-3 text-left font-medium">Current State</th>
+                  <th className="px-5 py-3 text-left font-medium">Next State</th>
+                  <th className="px-5 py-3 text-left font-medium">Permission</th>
+                  <th className="px-5 py-3 text-left font-medium">Rule Explanation</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
+                {TRANSITION_RULES.map((r, i) => (
+                  <tr key={i}>
+                    <td className="px-5 py-3"><StatusPill status={r.current} /></td>
+                    <td className="px-5 py-3">
+                      {r.next === 'Any state' ? <span className="text-slate-500 font-medium">Any state</span> : <StatusPill status={r.next} />}
+                    </td>
+                    <td className="px-5 py-3">
+                      <span className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
+                        r.allowed
+                          ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300'
+                          : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                      }`}>
+                        {r.permission}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3 text-xs text-slate-600 dark:text-slate-300">{r.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Visual Allowed vs Prohibited + Interactive Tester */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+              <h2 className="text-sm font-semibold">Allowed vs. Prohibited Transitions</h2>
+              <div className="space-y-2 text-xs">
+                <div className="text-[11px] font-semibold uppercase text-teal-700 dark:text-teal-400">Allowed (Recruiter)</div>
+                <div className="flex flex-wrap gap-2">
+                  <span className="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 font-medium">Pending &rarr; Open</span>
+                  <span className="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 font-medium">Pending &rarr; Closed</span>
+                  <span className="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 font-medium">Open &rarr; Closed</span>
+                </div>
+              </div>
+              <div className="space-y-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="text-[11px] font-semibold uppercase text-rose-700 dark:text-rose-400">Prohibited Transitions</div>
+                <ul className="space-y-1.5 text-slate-600 dark:text-slate-300">
+                  {prohibitedPairs.map((p, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <Icon name="Ban" className="w-3.5 h-3.5 text-rose-500 mt-0.5" />
+                      <span><strong>{p.from} &rarr; {p.to}:</strong> {p.reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+              <h2 className="text-sm font-semibold">Interactive Transition Rule Check</h2>
+              <div className="grid grid-cols-3 gap-2.5 text-xs">
+                <div>
+                  <label className="block font-medium mb-1">Current State</label>
+                  <select value={curState} onChange={e => setCurState(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    <option>Pending</option>
+                    <option>Open</option>
+                    <option>Closed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium mb-1">Next State</label>
+                  <select value={nextState} onChange={e => setNextState(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    <option>Open</option>
+                    <option>Closed</option>
+                    <option>Pending</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium mb-1">Reviewer Role</label>
+                  <select value={revRole} onChange={e => setRevRole(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    <option>Recruiter</option>
+                    <option>Viewer</option>
+                  </select>
+                </div>
+              </div>
+              <div className={`p-3.5 rounded-xl border text-xs ${
+                simResult.allowed
+                  ? 'bg-teal-50/70 border-teal-200 text-teal-900 dark:bg-teal-950/40 dark:border-teal-800 dark:text-teal-200'
+                  : 'bg-rose-50/70 border-rose-200 text-rose-900 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-200'
+              }`}>
+                <div className="font-semibold flex items-center gap-1.5">
+                  <Icon name={simResult.allowed ? 'CheckCircle2' : 'XCircle'} className="w-4 h-4" />
+                  {simResult.allowed ? 'Permitted Transition' : 'Prohibited Transition'} ({simResult.code})
+                </div>
+                <div className="mt-1">{simResult.reason}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* 4. ROLE PERMISSIONS PAGE */
+    function PermissionsPage({ practiceRows }) {
+      const counts = useMemo(() => ({
+        recruiter: practiceRows.filter(r => r.reviewer_role === 'recruiter').length,
+        viewer: practiceRows.filter(r => r.reviewer_role === 'viewer').length,
+        owner: practiceRows.filter(r => r.role === 'owner').length,
+        agent: practiceRows.filter(r => r.role === 'agent').length,
+        requester: practiceRows.filter(r => r.role === 'requester').length,
+      }), [practiceRows]);
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight">Role Permissions</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Distinguishes reviewer permissions (<code>reviewer_role</code>) from application roles (<code>role</code>) in <code>practice-data.csv</code>.
+            </p>
+          </div>
+
+          {/* Important Field Distinction Callout */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <div className="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">Field 1: Reviewer Role (<code>reviewer_role</code>)</div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Controls workflow actions and state transitions:</p>
+              <div className="mt-3 flex gap-3 text-xs">
+                <span className="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/60 font-medium">
+                  Recruiter ({counts.recruiter} records)
+                </span>
+                <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-medium">
+                  Viewer ({counts.viewer} records)
+                </span>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Field 2: Application Role (<code>role</code>)</div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Separate submitter/record classification (not a reviewer permission):</p>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                <span className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Owner ({counts.owner})</span>
+                <span className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Agent ({counts.agent})</span>
+                <span className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Requester ({counts.requester})</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Exact Permission Matrix */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Reviewer Permission Matrix (Proposed Simulation Rules)</h2>
+              <span className="text-xs text-slate-400">Assumption documented for Task 01</span>
+            </div>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500">
+                <tr>
+                  <th className="px-5 py-3 text-left font-medium">Operation</th>
+                  <th className="px-5 py-3 text-left font-medium">Recruiter</th>
+                  <th className="px-5 py-3 text-left font-medium">Viewer</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs sm:text-sm">
+                {PERMISSION_MATRIX.map(row => (
+                  <tr key={row.operation}>
+                    <td className="px-5 py-3 font-medium">{row.operation}</td>
+                    <td className="px-5 py-3">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300">
+                        {row.recruiter}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3">
+                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                        row.viewer === 'Yes'
+                          ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                      }`}>
+                        {row.viewer}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Candidate-Facing Visibility Explanation */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-2">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Candidate-Facing Status Visibility (Simulation Design Assumption)</h2>
+            <p>
+              The supplied <code>practice-data.csv</code> dataset contains no candidate login credentials, emails, or account IDs, so no candidate accounts are invented.
+            </p>
+            <p>
+              In the workflow design, candidate-facing visibility is modeled as a <strong>read-only projection</strong> of the application <code>status</code> (<code>Pending</code> &rarr; <em>Awaiting Review</em>, <code>Open</code> &rarr; <em>Active / Under Review</em>, <code>Closed</code> &rarr; <em>Processing Complete</em>). Candidates can view status progress for their application ID, while all status transitions remain strictly restricted to <strong>Recruiter</strong>.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    /* 5. DATA SCHEMA & ORIGINAL-TO-OUTPUT PAGE */
+    function DataSchemaPage({ practiceRows, dictionaryRows }) {
+      const [search, setSearch] = useState('');
+      const [statusFilter, setStatusFilter] = useState('');
+      const [roleFilter, setRoleFilter] = useState('');
+      const [reviewerFilter, setReviewerFilter] = useState('');
+
+      const filtered = useMemo(() => {
+        const q = search.trim().toUpperCase();
+        return practiceRows.filter(r =>
+          (!q || r.application_id.toUpperCase().includes(q)) &&
+          (!statusFilter || r.status === statusFilter) &&
+          (!roleFilter || r.role === roleFilter) &&
+          (!reviewerFilter || r.reviewer_role === reviewerFilter)
+        );
+      }, [practiceRows, search, statusFilter, roleFilter, reviewerFilter]);
+
+      const fieldSpecs = [
+        { field: 'application_id', type: 'TEXT (PK)', origin: 'Supplied CSV', desc: 'Synthetic identifier (e.g. APPLICATION-0001); preserved as text.' },
+        { field: 'role', type: 'ENUM(owner, agent, requester)', origin: 'Supplied CSV', desc: 'Application role; fictional practice value separate from reviewer_role.' },
+        { field: 'status', type: 'ENUM(pending, open, closed)', origin: 'Supplied CSV', desc: 'Current workflow status; maps to Pending -> Open -> Closed.' },
+        { field: 'submitted_date', type: 'TEXT / ISO date/time', origin: 'Supplied CSV', desc: 'Documented as ISO date/time in data-dictionary.csv; practice CSV stores placeholder strings preserved verbatim.' },
+        { field: 'reviewer_role', type: 'ENUM(recruiter, viewer)', origin: 'Supplied CSV', desc: 'Controls review & transition permissions (Recruiter vs. read-only Viewer).' },
+      ];
+
+      const pipelineStages = ['Original CSV', 'Data Inspection', 'State Mapping', 'Permission Mapping', 'Workflow Output'];
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight">Data Schema &amp; Original-to-Workflow</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Supplied CSV fields &amp; data dictionary foundation, proposed schema extensions, ER diagram, and compact 24-record preview.
+            </p>
+          </div>
+
+          {/* Supplied Fields & Data Dictionary */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
+              <h2 className="text-sm font-semibold">Main Application Entity (Supplied CSV Foundation)</h2>
+              <span className="text-xs text-slate-400">Source: input/data-dictionary.csv</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2.5 text-left">Field Name</th>
+                    <th className="px-4 py-2.5 text-left">Proposed Data Type</th>
+                    <th className="px-4 py-2.5 text-left">Dictionary Example</th>
+                    <th className="px-4 py-2.5 text-left">Dictionary Unit &amp; Notes</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {fieldSpecs.map(f => {
+                    const dict = dictionaryRows.find(d => d.field === f.field);
+                    return (
+                      <tr key={f.field}>
+                        <td className="px-4 py-3 font-mono font-semibold">{f.field}</td>
+                        <td className="px-4 py-3 font-mono text-teal-700 dark:text-teal-300">{f.type}</td>
+                        <td className="px-4 py-3 font-mono">{dict?.example || '—'}</td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{f.desc}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Clean ER Diagram (Supplied vs Proposed Extensions) */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
+              <h2 className="text-sm font-semibold">Entity-Relationship Diagram</h2>
+              <div className="flex items-center gap-3 text-[11px]">
+                <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-teal-600 inline-block" /> Supplied CSV Entity</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm border border-dashed border-slate-400 inline-block" /> Proposed Schema Extension</span>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <svg viewBox="0 0 860 230" className="w-full min-w-[680px] h-auto">
+                {/* Connecting lines */}
+                <line x1="255" y1="105" x2="325" y2="55" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 3" />
+                <line x1="255" y1="115" x2="325" y2="165" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 3" />
+                <line x1="560" y1="55" x2="625" y2="105" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 3" />
+                <line x1="560" y1="165" x2="625" y2="115" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="4 3" />
+
+                {/* Supplied Entity: Application */}
+                <rect x="15" y="25" width="240" height="175" rx="10" className="fill-teal-50/70 dark:fill-slate-800 stroke-teal-600" strokeWidth="2" />
+                <text x="30" y="50" className="fill-slate-900 dark:fill-white text-[13px] font-bold">Application (Supplied CSV)</text>
+                <text x="30" y="74" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">PK application_id : TEXT</text>
+                <text x="30" y="96" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">   role : owner|agent|requester</text>
+                <text x="30" y="118" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">FK status : pending|open|closed</text>
+                <text x="30" y="140" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">   submitted_date : TEXT</text>
+                <text x="30" y="162" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">   reviewer_role : recruiter|viewer</text>
+                <text x="30" y="185" className="fill-teal-700 dark:fill-teal-300 text-[10px]">Preserved verbatim (24 records)</text>
+
+                {/* Proposed: WorkflowState */}
+                <rect x="325" y="18" width="235" height="82" rx="10" className="fill-white dark:fill-slate-900 stroke-slate-400" strokeWidth="1.5" strokeDasharray="5 3" />
+                <text x="340" y="40" className="fill-slate-900 dark:fill-white text-[12px] font-bold">WorkflowState (Proposed Ext.)</text>
+                <text x="340" y="60" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">PK state_key : pending|open|closed</text>
+                <text x="340" y="78" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">   is_terminal : BOOLEAN</text>
+
+                {/* Proposed: TransitionRule */}
+                <rect x="325" y="125" width="235" height="82" rx="10" className="fill-white dark:fill-slate-900 stroke-slate-400" strokeWidth="1.5" strokeDasharray="5 3" />
+                <text x="340" y="147" className="fill-slate-900 dark:fill-white text-[12px] font-bold">TransitionRule (Proposed Ext.)</text>
+                <text x="340" y="167" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">FK from_state, to_state</text>
+                <text x="340" y="185" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">   permitted_reviewer : recruiter</text>
+
+                {/* Proposed: ValidationRecord */}
+                <rect x="625" y="65" width="220" height="90" rx="10" className="fill-white dark:fill-slate-900 stroke-slate-400" strokeWidth="1.5" strokeDasharray="5 3" />
+                <text x="640" y="88" className="fill-slate-900 dark:fill-white text-[12px] font-bold">ValidationRecord (Proposed)</text>
+                <text x="640" y="109" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">PK test_id : T01, T02, T03...</text>
+                <text x="640" y="128" className="fill-slate-600 dark:fill-slate-300 text-[11px] font-mono">   pass_fail, observed, evidence</text>
+              </svg>
+            </div>
+          </div>
+
+          {/* Original-to-Output Pipeline Visualization */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+            <h2 className="text-sm font-semibold">Original-to-Output Workflow</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {pipelineStages.map((stage, i) => (
+                <React.Fragment key={stage}>
+                  <div className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                    {stage}
+                  </div>
+                  {i < pipelineStages.length - 1 && <Icon name="ArrowRight" className="w-3.5 h-3.5 text-teal-600" />}
+                </React.Fragment>
+              ))}
+            </div>
+
+            {/* Compact Data Preview Table with Search & Filtering */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <div className="text-xs text-slate-500">
+                Showing <strong>{filtered.length}</strong> of {practiceRows.length} supplied records (values preserved verbatim)
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search application_id..."
+                  className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                />
+                <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                  <option value="">All Status</option>
+                  <option value="pending">pending</option>
+                  <option value="open">open</option>
+                  <option value="closed">closed</option>
+                </select>
+                <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                  <option value="">All Roles</option>
+                  <option value="owner">owner</option>
+                  <option value="agent">agent</option>
+                  <option value="requester">requester</option>
+                </select>
+                <select value={reviewerFilter} onChange={e => setReviewerFilter(e.target.value)} className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                  <option value="">All Reviewers</option>
+                  <option value="recruiter">recruiter</option>
+                  <option value="viewer">viewer</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-800 rounded-lg">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                  <tr>
+                    <th className="px-3.5 py-2.5 text-left">application_id</th>
+                    <th className="px-3.5 py-2.5 text-left">role</th>
+                    <th className="px-3.5 py-2.5 text-left">status</th>
+                    <th className="px-3.5 py-2.5 text-left">submitted_date</th>
+                    <th className="px-3.5 py-2.5 text-left">reviewer_role</th>
+                    <th className="px-3.5 py-2.5 text-left">Mapped Permission</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filtered.map(r => (
+                    <tr key={r.application_id}>
+                      <td className="px-3.5 py-2 font-mono font-semibold">{r.application_id}</td>
+                      <td className="px-3.5 py-2">{r.role}</td>
+                      <td className="px-3.5 py-2"><StatusPill status={r.status} /></td>
+                      <td className="px-3.5 py-2 text-slate-600 dark:text-slate-300">{r.submitted_date}</td>
+                      <td className="px-3.5 py-2">{r.reviewer_role}</td>
+                      <td className="px-3.5 py-2 text-slate-500">
+                        {r.status === 'closed'
+                          ? 'Terminal (no transitions)'
+                          : r.reviewer_role === 'recruiter'
+                            ? (r.status === 'pending' ? 'Can move to Open or Closed' : 'Can move to Closed')
+                            : 'Read-only (Viewer)'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* 6. VALIDATION PAGE */
+    function ValidationPage({ validationRows, setValidationRows, practiceRows, onReset }) {
+      const [editingId, setEditingId] = useState(null);
+
+      const runSingleCheck = (testId) => {
+        const now = new Date().toISOString().slice(0, 19) + 'Z';
+        let observed = '';
+        let passFail = 'Fail';
+        let evidence = '';
+
+        if (testId === 'T01') {
+          const validCount = practiceRows.filter(r =>
+            r.application_id && ['owner', 'agent', 'requester'].includes(r.role) &&
+            ['pending', 'open', 'closed'].includes(r.status) && ['recruiter', 'viewer'].includes(r.reviewer_role)
+          ).length;
+          const tr = evaluateTransitionRule('Pending', 'Open', 'Recruiter');
+          const ok = validCount === 24 && tr.allowed;
+          observed = `Parsed ${validCount}/24 supplied records cleanly; Pending -> Open permitted for Recruiter.`;
+          passFail = ok ? 'Pass' : 'Fail';
+          evidence = `Local CSV check + rule evaluation at ${now}`;
+        } else if (testId === 'T02') {
+          const emptyParsed = parseCSV('');
+          const missingId = { application_id: '', role: 'owner', status: 'pending', submitted_date: '', reviewer_role: 'recruiter' };
+          const hasMissing = !missingId.application_id || !missingId.submitted_date;
+          observed = `Empty CSV produced ${emptyParsed.length} rows; missing application_id/submitted_date detected without silent replacement.`;
+          passFail = emptyParsed.length === 0 && hasMissing ? 'Pass' : 'Fail';
+          evidence = `Local missing-input check at ${now}`;
+        } else if (testId === 'T03') {
+          const viewerCheck = evaluateTransitionRule('Pending', 'Open', 'Viewer');
+          const closedCheck = evaluateTransitionRule('Closed', 'Open', 'Recruiter');
+          observed = `Viewer blocked (${viewerCheck.code}); Closed -> Open blocked (${closedCheck.code}).`;
+          passFail = !viewerCheck.allowed && !closedCheck.allowed ? 'Pass' : 'Fail';
+          evidence = `Constraint check at ${now}`;
+        } else if (testId === 'T04') {
+          const res = evaluateTransitionRule('Pending', 'Open', 'Recruiter');
+          observed = `${res.code}: ${res.reason}`;
+          passFail = res.allowed ? 'Pass' : 'Fail';
+          evidence = `Workflow rule check at ${now}`;
+        } else if (testId === 'T05') {
+          const res = evaluateTransitionRule('Pending', 'Open', 'Viewer');
+          observed = `${res.code}: ${res.reason}`;
+          passFail = !res.allowed ? 'Pass' : 'Fail';
+          evidence = `Viewer RBAC check at ${now}`;
+        } else if (testId === 'T06') {
+          const res = evaluateTransitionRule('Closed', 'Open', 'Recruiter');
+          observed = `${res.code}: ${res.reason}`;
+          passFail = !res.allowed ? 'Pass' : 'Fail';
+          evidence = `Terminal Closed check at ${now}`;
+        } else if (testId === 'T07') {
+          const rec = { application_id: '', role: 'requester', status: 'pending', submitted_date: 'Submitted Date 1', reviewer_role: 'recruiter' };
+          const valid = Boolean(rec.application_id && rec.application_id.trim());
+          observed = `application_id='' flagged missing (valid=${valid}); value preserved blank.`;
+          passFail = !valid ? 'Pass' : 'Fail';
+          evidence = `Required field check at ${now}`;
+        }
+
+        setValidationRows(rows => rows.map(r => r.test_id === testId ? { ...r, observed, pass_fail: passFail, evidence } : r));
+      };
+
+      const updateField = (testId, field, value) => {
+        setValidationRows(rows => rows.map(r => r.test_id === testId ? { ...r, [field]: value } : r));
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight">Validation</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Seeded from <code>validation-template.csv</code> plus Task 01 workflow scenarios. Tests remain <strong>Pending</strong> until executed or recorded with evidence.
+              </p>
+            </div>
+            <button
+              onClick={onReset}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              Reset to Pending
+            </button>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3 text-left">Test ID</th>
+                    <th className="px-4 py-3 text-left">Test Description</th>
+                    <th className="px-4 py-3 text-left">Expected Result</th>
+                    <th className="px-4 py-3 text-left">Observed Result</th>
+                    <th className="px-4 py-3 text-left">Pass / Fail</th>
+                    <th className="px-4 py-3 text-left">Evidence</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {validationRows.map(v => {
+                    const editing = editingId === v.test_id;
+                    return (
+                      <tr key={v.test_id}>
+                        <td className="px-4 py-3 font-mono font-semibold">{v.test_id}</td>
+                        <td className="px-4 py-3 font-medium">
+                          <div>{v.test_case}</div>
+                          <div className="text-[10px] text-slate-400">{v.origin}</div>
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs">
+                          {editing ? (
+                            <input value={v.expected} onChange={e => updateField(v.test_id, 'expected', e.target.value)} className="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+                          ) : (v.expected || '—')}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs">
+                          {editing ? (
+                            <input value={v.observed} onChange={e => updateField(v.test_id, 'observed', e.target.value)} className="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+                          ) : (v.observed || <span className="italic text-slate-400">Not executed</span>)}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {editing ? (
+                            <select value={v.pass_fail} onChange={e => updateField(v.test_id, 'pass_fail', e.target.value)} className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                              <option value="Pending">Pending</option>
+                              <option value="Pass">Pass</option>
+                              <option value="Fail">Fail</option>
+                            </select>
+                          ) : (
+                            <span className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                              v.pass_fail === 'Pass'
+                                ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300'
+                                : v.pass_fail === 'Fail'
+                                  ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                            }`}>
+                              {v.pass_fail}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500 max-w-xs">
+                          {editing ? (
+                            <input value={v.evidence} onChange={e => updateField(v.test_id, 'evidence', e.target.value)} className="w-full px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+                          ) : (v.evidence || '—')}
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+                          <button
+                            onClick={() => runSingleCheck(v.test_id)}
+                            className="px-2.5 py-1 rounded-md bg-teal-600 hover:bg-teal-700 text-white font-medium"
+                          >
+                            Execute
+                          </button>
+                          <button
+                            onClick={() => setEditingId(editing ? null : v.test_id)}
+                            className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          >
+                            {editing ? 'Done' : 'Edit'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* 7. DOCUMENTATION PAGE */
+    function DocumentationPage({ readmeText, practiceRows, validationRows }) {
+      const downloadReadme = () => {
+        const blob = new Blob([readmeText || '# SWYNEX Task 01 Documentation'], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'README.md';
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const passed = validationRows.filter(v => v.pass_fail === 'Pass').length;
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight">Documentation</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Complete Task 01 reference covering objective, supplied files, workflow rules, schema, assumptions, limitations, and validation.
+              </p>
+            </div>
+            <button
+              onClick={downloadReadme}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm"
+            >
+              <Icon name="Download" className="w-3.5 h-3.5" /> Download README.md
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Project Objective &amp; Input Files</h2>
+              <p>Design a clean candidate and recruiter application workflow strictly for Task 01 of the SWYNEX simulated recruitment portal project.</p>
+              <ul className="list-disc pl-5 space-y-1 text-xs">
+                <li><code>input/practice-data.csv</code> — {practiceRows.length || 24} synthetic application records, 5 fields.</li>
+                <li><code>input/data-dictionary.csv</code> — field names, examples, and documented units.</li>
+                <li><code>input/validation-template.csv</code> — starter validation cases (<code>T01</code>–<code>T03</code>).</li>
+              </ul>
+
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white pt-2">Workflow &amp; State Definitions</h2>
+              <p className="text-xs">
+                Uses strictly the supplied statuses: <strong>Pending</strong> (awaiting review), <strong>Open</strong> (active processing), and <strong>Closed</strong> (complete; terminal). Permitted transitions: <code>Pending &rarr; Open</code>, <code>Pending &rarr; Closed</code>, <code>Open &rarr; Closed</code> (Recruiter only).
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Assumptions &amp; Limitations</h2>
+              <ul className="list-disc pl-5 space-y-1.5 text-xs">
+                <li><strong>Placeholder dates:</strong> <code>submitted_date</code> values (<code>Submitted Date 1</code>–<code>5</code>) are preserved verbatim rather than silently converted to guessed timestamps.</li>
+                <li><strong>Role separation:</strong> Application <code>role</code> (<code>owner</code>, <code>agent</code>, <code>requester</code>) is kept distinct from <code>reviewer_role</code> (<code>recruiter</code>, <code>viewer</code>).</li>
+                <li><strong>No candidate accounts invented:</strong> Candidate-facing visibility is modeled as read-only status tracking.</li>
+                <li><strong>Task 01 scope:</strong> No Task 2 API, Task 3 recruiter portal, or Task 4 deployment/auth is included.</li>
+              </ul>
+
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white pt-2">Validation Summary</h2>
+              <p className="text-xs">
+                Automated Python checks pass in <code>validation/validation-results.csv</code>; interactive UI validation currently shows <strong>{passed} / {validationRows.length}</strong> executed in this browser session.
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

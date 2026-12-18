@@ -1,8 +1,9 @@
-"""Candidate and Recruiter Workflow Engine for Simulated Recruitment Portal.
+"""Task 01 Candidate Workflow Engine (Pending -> Open -> Closed).
 
-Implements state mapping, RBAC transition permissions, input validation without
-silent replacement of missing/non-conforming values, and reproducible output
-generation for CURRICULUM V2 / TASK 01.
+Implements strictly the Task 01 workflow states (pending, open, closed),
+proposed transition rules (Pending -> Open, Pending -> Closed, Open -> Closed,
+Closed -> Any state not permitted), and reviewer role permissions (recruiter vs viewer),
+while preserving all original practice-data.csv fields verbatim.
 """
 
 from __future__ import annotations
@@ -25,10 +26,9 @@ REQUIRED_FIELDS = (
     "reviewer_role",
 )
 
-VALID_ROLES = frozenset({"owner", "agent", "requester"})
-VALID_PORTAL_STATUSES = frozenset({"pending", "open", "closed"})
+VALID_APPLICATION_ROLES = frozenset({"owner", "agent", "requester"})
+VALID_STATUSES = frozenset({"pending", "open", "closed"})
 VALID_REVIEWER_ROLES = frozenset({"recruiter", "viewer"})
-VALID_ACTORS = VALID_ROLES | VALID_REVIEWER_ROLES
 
 APP_ID_RE = re.compile(r"^APPLICATION-[0-9]{4,}$")
 ISO_DATE_RE = re.compile(
@@ -36,41 +36,24 @@ ISO_DATE_RE = re.compile(
 )
 PLACEHOLDER_DATE_RE = re.compile(r"^Submitted Date [1-9][0-9]*$")
 
-# Maps each workflow_stage -> (portal_status, candidate_state, recruiter_state, is_terminal)
-STAGE_STATE_MAP: dict[str, tuple[str, str, str, bool]] = {
-    "draft": ("pending", "drafting", "not_visible", False),
-    "pending": ("pending", "submitted_awaiting_review", "intake_queue", False),
-    "open": ("open", "in_review_active", "active_screening", False),
-    "interview": ("open", "interview_scheduled", "interview_stage", False),
-    "offer": ("open", "offer_extended", "offer_pending_decision", False),
-    "withdrawn": ("closed", "withdrawn_by_candidate", "closed_candidate_withdrew", True),
-    "rejected": ("closed", "not_selected", "closed_rejected", True),
-    "hired": ("closed", "offer_accepted_hired", "closed_hired", True),
-    "closed": ("closed", "application_closed", "archived_closed", True),
+# Maps each supplied status -> (candidate_visibility_label, recruiter_state_label, is_terminal)
+STATE_DEFINITIONS: dict[str, tuple[str, str, bool]] = {
+    "pending": ("Awaiting Review (Initial State)", "Intake Queue", False),
+    "open": ("Active / Under Review", "Active Processing", False),
+    "closed": ("Processing Complete (Final)", "Archived / Closed", True),
 }
 
-# Transition permissions: (from_stage, to_stage) -> (transition_id, allowed_actors)
-TRANSITION_RULES: dict[tuple[str, str], tuple[str, frozenset[str]]] = {
-    ("draft", "pending"): ("TR-01", frozenset({"requester", "agent", "owner"})),
-    ("pending", "open"): ("TR-02", frozenset({"recruiter"})),
-    ("pending", "closed"): ("TR-03", frozenset({"recruiter", "owner"})),
-    ("pending", "withdrawn"): ("TR-04", frozenset({"requester", "agent", "owner"})),
-    ("open", "interview"): ("TR-05", frozenset({"recruiter"})),
-    ("open", "rejected"): ("TR-06", frozenset({"recruiter"})),
-    ("open", "closed"): ("TR-07", frozenset({"recruiter"})),
-    ("open", "withdrawn"): ("TR-08", frozenset({"requester", "agent", "owner"})),
-    ("interview", "offer"): ("TR-09", frozenset({"recruiter"})),
-    ("interview", "rejected"): ("TR-10", frozenset({"recruiter"})),
-    ("interview", "withdrawn"): ("TR-11", frozenset({"requester", "agent", "owner"})),
-    ("offer", "hired"): ("TR-12", frozenset({"requester", "recruiter"})),
-    ("offer", "rejected"): ("TR-13", frozenset({"recruiter"})),
-    ("offer", "withdrawn"): ("TR-14", frozenset({"requester", "agent", "owner"})),
+# Exact proposed Task 01 transition rules: (from_status, to_status) -> allowed reviewer_roles
+TRANSITION_RULES: dict[tuple[str, str], frozenset[str]] = {
+    ("pending", "open"): frozenset({"recruiter"}),
+    ("pending", "closed"): frozenset({"recruiter"}),
+    ("open", "closed"): frozenset({"recruiter"}),
 }
 
 
 @dataclass(frozen=True)
 class ValidationResult:
-    """Result of validating a single application record."""
+    """Validation outcome for a single application record."""
 
     validation_status: str
     date_format_status: str
@@ -79,7 +62,7 @@ class ValidationResult:
 
 
 def classify_submitted_date(raw_value: str | None) -> str:
-    """Classify submitted_date without altering or guessing missing values."""
+    """Classify submitted_date without silently modifying or replacing missing values."""
     if raw_value is None or str(raw_value).strip() == "":
         return "MISSING"
     value = str(raw_value).strip()
@@ -121,12 +104,12 @@ def validate_record(
                 seen_ids.add(app_id)
 
     role = str(record.get("role") or "").strip()
-    if role and role not in VALID_ROLES:
-        errors.append(f"INVALID_ROLE: {role!r} not in {sorted(VALID_ROLES)}")
+    if role and role not in VALID_APPLICATION_ROLES:
+        errors.append(f"INVALID_ROLE: {role!r} not in {sorted(VALID_APPLICATION_ROLES)}")
 
     status = str(record.get("status") or "").strip()
-    if status and status not in VALID_PORTAL_STATUSES:
-        errors.append(f"INVALID_STATUS: {status!r} not in {sorted(VALID_PORTAL_STATUSES)}")
+    if status and status not in VALID_STATUSES:
+        errors.append(f"INVALID_STATUS: {status!r} not in {sorted(VALID_STATUSES)}")
 
     reviewer_role = str(record.get("reviewer_role") or "").strip()
     if reviewer_role and reviewer_role not in VALID_REVIEWER_ROLES:
@@ -136,11 +119,7 @@ def validate_record(
 
     raw_date = record.get("submitted_date")
     date_status = classify_submitted_date(None if raw_date is None else str(raw_date))
-    if date_status == "MISSING":
-        # Already captured in missing_fields if blank, ensure explicit unit note.
-        if "submitted_date" not in missing_fields:
-            errors.append("MISSING_SUBMITTED_DATE")
-    elif date_status == "INVALID_FORMAT":
+    if date_status == "INVALID_FORMAT":
         errors.append(
             f"INVALID_SUBMITTED_DATE_UNIT: {raw_date!r} does not conform to ISO date/time"
         )
@@ -169,167 +148,109 @@ def validate_record(
     )
 
 
-def get_allowed_transitions(stage: str, actor_role: str) -> list[str]:
-    """Return sorted target stages permitted for actor_role from stage."""
-    if stage not in STAGE_STATE_MAP or STAGE_STATE_MAP[stage][3]:
+def get_allowed_next_statuses(current_status: str, reviewer_role: str) -> list[str]:
+    """Return allowed target statuses for reviewer_role from current_status."""
+    if current_status not in STATE_DEFINITIONS or STATE_DEFINITIONS[current_status][2]:
         return []
     return sorted(
-        to_stage
-        for (from_stage, to_stage), (_, allowed_actors) in TRANSITION_RULES.items()
-        if from_stage == stage and actor_role in allowed_actors
+        to_status
+        for (from_status, to_status), allowed_reviewers in TRANSITION_RULES.items()
+        if from_status == current_status and reviewer_role in allowed_reviewers
     )
 
 
 def attempt_transition(
     record: dict[str, Any],
     *,
-    actor_role: str,
-    target_stage: str,
+    acting_reviewer_role: str,
+    target_status: str,
     strict_iso: bool = False,
 ) -> dict[str, Any]:
-    """Evaluate and optionally execute a workflow transition with RBAC checks."""
-    current_stage = str(record.get("workflow_stage") or record.get("status") or "").strip()
+    """Evaluate and optionally apply a Task 01 workflow transition."""
+    current_status = str(record.get("status") or "").strip()
     app_id = str(record.get("application_id") or "").strip()
 
     validation = validate_record(record, strict_iso=strict_iso)
     if validation.validation_status == "FAIL":
         return {
             "application_id": app_id,
-            "actor_role": actor_role,
-            "from_stage": current_stage,
-            "to_stage": target_stage,
+            "acting_reviewer_role": acting_reviewer_role,
+            "from_status": current_status,
+            "to_status": target_status,
             "decision": "DENIED",
             "code": "INVALID_RECORD",
             "reason": "; ".join(validation.errors),
             "record": record,
         }
 
-    if actor_role not in VALID_ACTORS:
+    if acting_reviewer_role not in VALID_REVIEWER_ROLES:
         return {
             "application_id": app_id,
-            "actor_role": actor_role,
-            "from_stage": current_stage,
-            "to_stage": target_stage,
+            "acting_reviewer_role": acting_reviewer_role,
+            "from_status": current_status,
+            "to_status": target_status,
             "decision": "DENIED",
-            "code": "UNKNOWN_ACTOR_ROLE",
-            "reason": f"Actor role {actor_role!r} is not recognized",
+            "code": "UNAUTHORIZED_ROLE",
+            "reason": f"Only 'recruiter' can change status; {acting_reviewer_role!r} is not permitted",
             "record": record,
         }
 
-    if actor_role == "viewer":
+    if acting_reviewer_role == "viewer":
         return {
             "application_id": app_id,
-            "actor_role": actor_role,
-            "from_stage": current_stage,
-            "to_stage": target_stage,
+            "acting_reviewer_role": acting_reviewer_role,
+            "from_status": current_status,
+            "to_status": target_status,
             "decision": "DENIED",
             "code": "UNAUTHORIZED_VIEWER_READ_ONLY",
-            "reason": "Role 'viewer' is read-only and has zero state-transition permissions",
+            "reason": "Reviewer role 'viewer' has read-only permission and cannot change status",
             "record": record,
         }
 
-    # Submitter actors can only act if their role matches the record's submitter role
-    if actor_role in VALID_ROLES and actor_role != record.get("role"):
+    if STATE_DEFINITIONS[current_status][2]:
         return {
             "application_id": app_id,
-            "actor_role": actor_role,
-            "from_stage": current_stage,
-            "to_stage": target_stage,
+            "acting_reviewer_role": acting_reviewer_role,
+            "from_status": current_status,
+            "to_status": target_status,
             "decision": "DENIED",
-            "code": "ACTOR_ROLE_MISMATCH",
-            "reason": (
-                f"Submitter actor {actor_role!r} does not match record submitter role "
-                f"{record.get('role')!r}"
-            ),
+            "code": "TERMINAL_STATE_CLOSED",
+            "reason": "Status 'closed' is terminal; no further status changes are permitted",
             "record": record,
         }
 
-    if actor_role in VALID_REVIEWER_ROLES and actor_role != record.get("reviewer_role"):
+    allowed_reviewers = TRANSITION_RULES.get((current_status, target_status))
+    if allowed_reviewers is None or acting_reviewer_role not in allowed_reviewers:
         return {
             "application_id": app_id,
-            "actor_role": actor_role,
-            "from_stage": current_stage,
-            "to_stage": target_stage,
+            "acting_reviewer_role": acting_reviewer_role,
+            "from_status": current_status,
+            "to_status": target_status,
             "decision": "DENIED",
-            "code": "REVIEWER_ROLE_MISMATCH",
-            "reason": (
-                f"Assigned reviewer_role is {record.get('reviewer_role')!r}; "
-                f"actor {actor_role!r} cannot execute reviewer transition"
-            ),
+            "code": "PROHIBITED_TRANSITION",
+            "reason": f"Transition {current_status!r} -> {target_status!r} is not permitted",
             "record": record,
         }
 
-    if current_stage not in STAGE_STATE_MAP:
-        return {
-            "application_id": app_id,
-            "actor_role": actor_role,
-            "from_stage": current_stage,
-            "to_stage": target_stage,
-            "decision": "DENIED",
-            "code": "UNKNOWN_CURRENT_STAGE",
-            "reason": f"Current stage {current_stage!r} is undefined",
-            "record": record,
-        }
-
-    if STAGE_STATE_MAP[current_stage][3]:
-        return {
-            "application_id": app_id,
-            "actor_role": actor_role,
-            "from_stage": current_stage,
-            "to_stage": target_stage,
-            "decision": "DENIED",
-            "code": "TERMINAL_STATE_IMMUTABLE",
-            "reason": f"Terminal stage {current_stage!r} cannot transition to {target_stage!r}",
-            "record": record,
-        }
-
-    rule = TRANSITION_RULES.get((current_stage, target_stage))
-    if rule is None:
-        return {
-            "application_id": app_id,
-            "actor_role": actor_role,
-            "from_stage": current_stage,
-            "to_stage": target_stage,
-            "decision": "DENIED",
-            "code": "INVALID_TRANSITION_PATH",
-            "reason": f"No transition rule from {current_stage!r} to {target_stage!r}",
-            "record": record,
-        }
-
-    transition_id, allowed_actors = rule
-    if actor_role not in allowed_actors:
-        return {
-            "application_id": app_id,
-            "actor_role": actor_role,
-            "from_stage": current_stage,
-            "to_stage": target_stage,
-            "decision": "DENIED",
-            "code": "UNAUTHORIZED_ROLE_FOR_TRANSITION",
-            "reason": (
-                f"{transition_id} ({current_stage} -> {target_stage}) permits "
-                f"{sorted(allowed_actors)}, not {actor_role!r}"
-            ),
-            "record": record,
-        }
-
-    new_status, candidate_state, recruiter_state, is_terminal = STAGE_STATE_MAP[target_stage]
-    updated_record = dict(record)
-    updated_record["status"] = new_status
-    updated_record["workflow_stage"] = target_stage
-    updated_record["candidate_state"] = candidate_state
-    updated_record["recruiter_state"] = recruiter_state
-    updated_record["is_terminal"] = is_terminal
+    updated = dict(record)
+    updated["status"] = target_status
+    cand_label, rec_label, is_term = STATE_DEFINITIONS[target_status]
+    updated["candidate_visibility_label"] = cand_label
+    updated["recruiter_state_label"] = rec_label
+    updated["is_terminal"] = is_term
+    updated["allowed_next_statuses"] = get_allowed_next_statuses(
+        target_status, str(updated.get("reviewer_role", ""))
+    )
 
     return {
         "application_id": app_id,
-        "actor_role": actor_role,
-        "from_stage": current_stage,
-        "to_stage": target_stage,
-        "transition_id": transition_id,
+        "acting_reviewer_role": acting_reviewer_role,
+        "from_status": current_status,
+        "to_status": target_status,
         "decision": "ALLOWED",
         "code": "TRANSITION_APPLIED",
-        "reason": f"Applied {transition_id}: {current_stage} -> {target_stage} by {actor_role}",
-        "record": updated_record,
+        "reason": f"Applied {current_status} -> {target_status} by {acting_reviewer_role}",
+        "record": updated,
     }
 
 
@@ -339,46 +260,36 @@ def enrich_record(
     strict_iso: bool = False,
     seen_ids: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Map an input record to synchronized candidate/recruiter workflow states."""
+    """Attach derived Task 01 workflow metadata while preserving original fields verbatim."""
     validation = validate_record(raw, strict_iso=strict_iso, seen_ids=seen_ids)
     status = str(raw.get("status") or "").strip()
-    role = str(raw.get("role") or "").strip()
     reviewer_role = str(raw.get("reviewer_role") or "").strip()
 
-    if status in STAGE_STATE_MAP:
-        _, candidate_state, recruiter_state, is_terminal = STAGE_STATE_MAP[status]
-        workflow_stage = status
+    if status in STATE_DEFINITIONS:
+        cand_label, rec_label, is_terminal = STATE_DEFINITIONS[status]
     else:
-        candidate_state = "unmapped_invalid_status"
-        recruiter_state = "unmapped_invalid_status"
+        cand_label = "Unmapped Status"
+        rec_label = "Unmapped Status"
         is_terminal = False
-        workflow_stage = "invalid"
 
-    allowed_submitter = (
-        get_allowed_transitions(workflow_stage, role)
-        if workflow_stage in STAGE_STATE_MAP and role in VALID_ROLES
+    allowed_next = (
+        get_allowed_next_statuses(status, reviewer_role)
+        if status in STATE_DEFINITIONS and reviewer_role in VALID_REVIEWER_ROLES
         else []
     )
-    allowed_reviewer = (
-        get_allowed_transitions(workflow_stage, reviewer_role)
-        if workflow_stage in STAGE_STATE_MAP and reviewer_role in VALID_REVIEWER_ROLES
-        else []
-    )
-
     notes = list(validation.errors) + list(validation.warnings)
+
     return {
         "application_id": raw.get("application_id", ""),
         "role": raw.get("role", ""),
         "status": raw.get("status", ""),
         "submitted_date": raw.get("submitted_date", ""),
         "reviewer_role": raw.get("reviewer_role", ""),
-        "workflow_stage": workflow_stage,
-        "candidate_state": candidate_state,
-        "recruiter_state": recruiter_state,
-        "reviewer_can_transition": bool(allowed_reviewer),
+        "candidate_visibility_label": cand_label,
+        "recruiter_state_label": rec_label,
+        "reviewer_can_transition": bool(allowed_next),
         "is_terminal": is_terminal,
-        "allowed_submitter_transitions": allowed_submitter,
-        "allowed_reviewer_transitions": allowed_reviewer,
+        "allowed_next_statuses": allowed_next,
         "date_format_status": validation.date_format_status,
         "validation_status": validation.validation_status,
         "validation_notes": "; ".join(notes) if notes else "OK",
@@ -391,7 +302,7 @@ def process_csv(
     *,
     strict_iso: bool = False,
 ) -> dict[str, Any]:
-    """Read input CSV (never mutating it) and write enriched workflow outputs."""
+    """Read input CSV without modifying it and emit Task 01 workflow outputs."""
     if not input_csv.exists():
         raise FileNotFoundError(f"Input file not found: {input_csv}")
 
@@ -425,13 +336,11 @@ def process_csv(
         "status",
         "submitted_date",
         "reviewer_role",
-        "workflow_stage",
-        "candidate_state",
-        "recruiter_state",
+        "candidate_visibility_label",
+        "recruiter_state_label",
         "reviewer_can_transition",
         "is_terminal",
-        "allowed_submitter_transitions",
-        "allowed_reviewer_transitions",
+        "allowed_next_statuses",
         "date_format_status",
         "validation_status",
         "validation_notes",
@@ -441,27 +350,19 @@ def process_csv(
         writer.writeheader()
         for rec in enriched:
             row_out = dict(rec)
-            row_out["allowed_submitter_transitions"] = "|".join(
-                rec["allowed_submitter_transitions"]
-            )
-            row_out["allowed_reviewer_transitions"] = "|".join(
-                rec["allowed_reviewer_transitions"]
-            )
+            row_out["allowed_next_statuses"] = "|".join(rec["allowed_next_statuses"])
             writer.writerow(row_out)
 
-    json_payload = {
-        "dataset_label": "synthetic-practice-dataset",
-        "records": enriched,
-    }
-    out_json.write_text(json.dumps(json_payload, indent=2) + "\n", encoding="utf-8")
+    out_json.write_text(
+        json.dumps({"dataset_label": "synthetic-practice-dataset", "records": enriched}, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
     summary = {
         "dataset_label": "synthetic-practice-dataset",
         "source_file": str(input_csv.as_posix()),
         "total_records": len(enriched),
         "status_counts": dict(Counter(r["status"] for r in enriched)),
-        "candidate_state_counts": dict(Counter(r["candidate_state"] for r in enriched)),
-        "recruiter_state_counts": dict(Counter(r["recruiter_state"] for r in enriched)),
         "role_counts": dict(Counter(r["role"] for r in enriched)),
         "reviewer_role_counts": dict(Counter(r["reviewer_role"] for r in enriched)),
         "reviewer_can_transition_counts": dict(
@@ -475,26 +376,10 @@ def process_csv(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Run the simulated recruitment portal candidate workflow engine."
-    )
-    parser.add_argument(
-        "--input",
-        type=Path,
-        default=Path("input/practice-data.csv"),
-        help="Path to input CSV (default: input/practice-data.csv)",
-    )
-    parser.add_argument(
-        "--output-dir",
-        type=Path,
-        default=Path("output"),
-        help="Directory for generated workflow outputs (default: output)",
-    )
-    parser.add_argument(
-        "--strict-iso",
-        action="store_true",
-        help="Treat non-ISO placeholder dates as hard validation failures",
-    )
+    parser = argparse.ArgumentParser(description="Run Task 01 Candidate Workflow Engine.")
+    parser.add_argument("--input", type=Path, default=Path("input/practice-data.csv"))
+    parser.add_argument("--output-dir", type=Path, default=Path("output"))
+    parser.add_argument("--strict-iso", action="store_true")
     args = parser.parse_args()
     summary = process_csv(args.input, args.output_dir, strict_iso=args.strict_iso)
     print(json.dumps(summary, indent=2))
