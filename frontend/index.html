@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SWYNEX HR | Recruitment Management Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Manrope', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            tealbrand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .font-display { font-family: 'Manrope', 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+    // Crisp Lucide icon wrapper using lucide UMD icon definitions
+    function Icon({ name, className = "w-4 h-4", strokeWidth = 1.75 }) {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (!ref.current || !window.lucide || !window.lucide.icons) return;
+        const iconDef = window.lucide.icons[name];
+        if (!iconDef) return;
+        const svg = window.lucide.createElement(iconDef);
+        svg.setAttribute('class', className);
+        svg.setAttribute('stroke-width', String(strokeWidth));
+        ref.current.innerHTML = '';
+        ref.current.appendChild(svg);
+      }, [name, className, strokeWidth]);
+      return <span ref={ref} className="inline-flex items-center justify-center shrink-0" aria-hidden="true" />;
+    }
+
+    const STATUS_STYLES = {
+      pending: "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60",
+      open: "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60",
+      closed: "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
+    };
+
+    const STATUS_DOT = {
+      pending: "bg-amber-500",
+      open: "bg-emerald-500",
+      closed: "bg-slate-400",
+    };
+
+    function StatusBadge({ status }) {
+      const label = status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown';
+      return (
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${STATUS_STYLES[status] || STATUS_STYLES.closed}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[status] || STATUS_DOT.closed}`} />
+          {label}
+        </span>
+      );
+    }
+
+    function RoleChip({ role }) {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+          {role}
+        </span>
+      );
+    }
+
+    function ReviewerBadge({ reviewerRole }) {
+      const isRecruiter = reviewerRole === 'recruiter';
+      return (
+        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border ${
+          isRecruiter
+            ? 'bg-teal-50 text-teal-700 border-teal-200/80 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800/60'
+            : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+        }`}>
+          <Icon name={isRecruiter ? 'ShieldCheck' : 'Eye'} className="w-3 h-3" />
+          {reviewerRole}
+        </span>
+      );
+    }
+
+    function StatusDoughnut({ stats, darkMode }) {
+      const canvasRef = useRef(null);
+      const chartRef = useRef(null);
+
+      useEffect(() => {
+        if (!canvasRef.current || !window.Chart) return;
+        if (chartRef.current) chartRef.current.destroy();
+        chartRef.current = new window.Chart(canvasRef.current, {
+          type: 'doughnut',
+          data: {
+            labels: ['Pending', 'Open', 'Closed'],
+            datasets: [{
+              data: [stats.pending || 0, stats.open || 0, stats.closed || 0],
+              backgroundColor: ['#f59e0b', '#0d9488', '#64748b'],
+              borderWidth: 0,
+              hoverOffset: 4,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: darkMode ? '#cbd5e1' : '#475569',
+                  boxWidth: 10,
+                  padding: 14,
+                  font: { family: 'Inter', size: 12 },
+                },
+              },
+            },
+          },
+        });
+        return () => {
+          if (chartRef.current) chartRef.current.destroy();
+        };
+      }, [stats.pending, stats.open, stats.closed, darkMode]);
+
+      return (
+        <div className="h-48 relative">
+          <canvas ref={canvasRef} />
+        </div>
+      );
+    }
+
+    function App() {
+      const [activePage, setActivePage] = useState('dashboard');
+      const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+      const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+      const [darkMode, setDarkMode] = useState(() => localStorage.getItem('swynex_theme') === 'dark');
+
+      const [users, setUsers] = useState([]);
+      const [actorUsername, setActorUsername] = useState('recruiter_admin');
+      const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+      const [notifOpen, setNotifOpen] = useState(false);
+
+      const [globalSearch, setGlobalSearch] = useState('');
+      const [toast, setToast] = useState(null);
+
+      // Dashboard & Applications state
+      const [dashboardData, setDashboardData] = useState(null);
+      const [appsData, setAppsData] = useState({ items: [], total: 0, page: 1, page_size: 8, tab_counts: {} });
+      const [appFilters, setAppFilters] = useState({
+        search: '',
+        status: '',
+        role: '',
+        reviewer_role: '',
+        sort_by: 'application_id',
+        sort_dir: 'asc',
+        page: 1,
+        page_size: 8,
+      });
+      const [openMenuRowId, setOpenMenuRowId] = useState(null);
+
+      // Drawer state
+      const [selectedAppId, setSelectedAppId] = useState(null);
+      const [appDetail, setAppDetail] = useState(null);
+
+      // Workflow, Validation, Reports
+      const [workflowData, setWorkflowData] = useState({ states: [], transitions: [] });
+      const [selectedWorkflowState, setSelectedWorkflowState] = useState('pending');
+      const [validationItems, setValidationItems] = useState([]);
+      const [reportsData, setReportsData] = useState(null);
+      const [historyItems, setHistoryItems] = useState([]);
+
+      // Import modal
+      const [importOpen, setImportOpen] = useState(false);
+      const [importResult, setImportResult] = useState(null);
+      const [csvPasteText, setCsvPasteText] = useState(
+        "application_id,role,status,submitted_date,reviewer_role\nAPPLICATION-9101,requester,pending,Submitted Date 1,recruiter"
+      );
+
+      useEffect(() => {
+        document.documentElement.classList.toggle('dark', darkMode);
+        localStorage.setItem('swynex_theme', darkMode ? 'dark' : 'light');
+      }, [darkMode]);
+
+      const notify = useCallback((type, title, message) => {
+        setToast({ type, title, message });
+        setTimeout(() => setToast(prev => (prev && prev.message === message ? null : prev)), 5000);
+      }, []);
+
+      const apiFetch = useCallback(async (url, options = {}) => {
+        const headers = {
+          ...(options.headers || {}),
+          'X-Actor-Username': actorUsername,
+        };
+        const res = await fetch(url, { ...options, headers });
+        const contentType = res.headers.get('content-type') || '';
+        const data = contentType.includes('application/json') ? await res.json() : await res.text();
+        if (!res.ok) {
+          const msg = (data && data.detail) || (typeof data === 'string' ? data : 'Request failed');
+          const err = new Error(msg);
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      }, [actorUsername]);
+
+      const loadUsers = useCallback(async () => {
+        const res = await fetch('/api/users');
+        const data = await res.json();
+        setUsers(data.users || []);
+      }, []);
+
+      const loadDashboard = useCallback(async () => {
+        const data = await apiFetch('/api/dashboard');
+        setDashboardData(data);
+      }, [apiFetch]);
+
+      const loadApplications = useCallback(async (filters = appFilters) => {
+        const params = new URLSearchParams();
+        Object.entries(filters).forEach(([k, v]) => {
+          if (v !== '' && v !== null && v !== undefined) params.set(k, String(v));
+        });
+        const data = await apiFetch(`/api/applications?${params.toString()}`);
+        setAppsData(data);
+      }, [apiFetch, appFilters]);
+
+      const loadWorkflowAndValidation = useCallback(async () => {
+        const [wf, val, hist] = await Promise.all([
+          apiFetch('/api/workflow'),
+          apiFetch('/api/validation'),
+          apiFetch('/api/history?limit=25'),
+        ]);
+        setWorkflowData(wf);
+        setValidationItems(val.items || []);
+        setHistoryItems(hist.items || []);
+      }, [apiFetch]);
+
+      const loadReports = useCallback(async () => {
+        const rep = await apiFetch('/api/reports/overview');
+        setReportsData(rep);
+      }, [apiFetch]);
+
+      const refreshAll = useCallback(async () => {
+        try {
+          await Promise.all([
+            loadDashboard(),
+            loadApplications(appFilters),
+            loadWorkflowAndValidation(),
+            loadReports(),
+          ]);
+        } catch (err) {
+          notify('error', `HTTP ${err.status || 500}`, err.message);
+        }
+      }, [loadDashboard, loadApplications, loadWorkflowAndValidation, loadReports, appFilters, notify]);
+
+      useEffect(() => {
+        loadUsers();
+      }, [loadUsers]);
+
+      useEffect(() => {
+        refreshAll();
+      }, [actorUsername]);
+
+      useEffect(() => {
+        loadApplications(appFilters).catch(err => notify('error', 'Load Error', err.message));
+      }, [appFilters]);
+
+      const openDetailDrawer = async (applicationId) => {
+        setSelectedAppId(applicationId);
+        setOpenMenuRowId(null);
+        try {
+          const data = await apiFetch(`/api/applications/${applicationId}`);
+          setAppDetail(data);
+        } catch (err) {
+          notify('error', `HTTP ${err.status || 403}`, err.message);
+        }
+      };
+
+      const handleTransition = async (applicationId, targetStatus, note = '') => {
+        setOpenMenuRowId(null);
+        try {
+          const res = await apiFetch(`/api/applications/${applicationId}/transition`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ target_status: targetStatus, note }),
+          });
+          notify('success', 'Status Updated', res.reason);
+          await refreshAll();
+          if (selectedAppId === applicationId) {
+            const detail = await apiFetch(`/api/applications/${applicationId}`);
+            setAppDetail(detail);
+          }
+        } catch (err) {
+          notify('error', `Blocked (HTTP ${err.status || 403})`, err.message);
+          await loadWorkflowAndValidation();
+          if (selectedAppId === applicationId) {
+            const detail = await apiFetch(`/api/applications/${applicationId}`).catch(() => null);
+            if (detail) setAppDetail(detail);
+          }
+        }
+      };
+
+      const currentUser = useMemo(
+        () => users.find(u => u.username === actorUsername) || { username: actorUsername, display_name: 'Recruiter', account_type: 'recruiter' },
+        [users, actorUsername]
+      );
+
+      const handleGlobalSearchSubmit = (e) => {
+        e.preventDefault();
+        setAppFilters(prev => ({ ...prev, search: globalSearch, page: 1 }));
+        setActivePage('applications');
+      };
+
+      const navSections = [
+        {
+          label: 'Overview',
+          items: [{ id: 'dashboard', label: 'Dashboard', icon: 'LayoutGrid' }],
+        },
+        {
+          label: 'Recruitment',
+          items: [
+            { id: 'applications', label: 'Applications', icon: 'Briefcase' },
+            { id: 'candidate-workflow', label: 'Candidate Workflow', icon: 'GitBranch' },
+            { id: 'roles', label: 'Role Management', icon: 'Shield' },
+          ],
+        },
+        {
+          label: 'Process',
+          items: [
+            { id: 'workflow-mgmt', label: 'Workflow Management', icon: 'SlidersHorizontal' },
+            { id: 'validation', label: 'Validation & Testing', icon: 'CheckSquare' },
+          ],
+        },
+        {
+          label: 'Others',
+          items: [
+            { id: 'reports', label: 'Reports', icon: 'FileSpreadsheet' },
+            { id: 'settings', label: 'Settings', icon: 'Settings' },
+          ],
+        },
+      ];
+
+      const pageMeta = {
+        dashboard: { group: 'Overview', title: 'Dashboard' },
+        applications: { group: 'Recruitment', title: 'Applications' },
+        'candidate-workflow': { group: 'Recruitment', title: 'Candidate Workflow' },
+        roles: { group: 'Recruitment', title: 'Role Management' },
+        'workflow-mgmt': { group: 'Process', title: 'Workflow Management' },
+        validation: { group: 'Process', title: 'Validation & Testing' },
+        reports: { group: 'Others', title: 'Reports' },
+        settings: { group: 'Others', title: 'Settings' },
+      };
+
+      return (
+        <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+          {/* Mobile backdrop */}
+          {mobileSidebarOpen && (
+            <div className="fixed inset-0 bg-slate-900/40 z-40 lg:hidden" onClick={() => setMobileSidebarOpen(false)} />
+          )}
+
+          {/* Sidebar */}
+          <aside className={`fixed lg:sticky top-0 left-0 z-50 h-screen bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col justify-between transition-all duration-200 ${
+            sidebarCollapsed ? 'lg:w-[74px]' : 'lg:w-60'
+          } ${mobileSidebarOpen ? 'w-60 translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+            <div className="p-3.5 overflow-y-auto">
+              {/* Brand */}
+              <div className={`flex items-center gap-3 px-2 py-2 mb-5 ${sidebarCollapsed ? 'justify-center' : ''}`}>
+                <div className="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-display font-bold text-sm shadow-sm shrink-0">
+                  SW
+                </div>
+                {!sidebarCollapsed && (
+                  <div className="min-w-0">
+                    <div className="font-display font-bold text-sm tracking-tight text-slate-900 dark:text-white">SWYNEX HR</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Hire Smarter.</div>
+                  </div>
+                )}
+              </div>
+
+              {/* Navigation */}
+              {navSections.map(sec => (
+                <div key={sec.label} className="mb-4">
+                  {!sidebarCollapsed && (
+                    <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      {sec.label}
+                    </div>
+                  )}
+                  <div className="space-y-0.5">
+                    {sec.items.map(item => {
+                      const active = activePage === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => { setActivePage(item.id); setMobileSidebarOpen(false); }}
+                          title={item.label}
+                          className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors ${
+                            sidebarCollapsed ? 'justify-center' : ''
+                          } ${
+                            active
+                              ? 'bg-teal-50 text-teal-700 border border-teal-200/70 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60'
+                              : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
+                          }`}
+                        >
+                          <Icon name={item.icon} className="w-4 h-4" />
+                          {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Footer role summary */}
+            <div className="p-3 border-t border-slate-200/80 dark:border-slate-800">
+              <div className={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 ${sidebarCollapsed ? 'justify-center' : ''}`}>
+                <div className="w-7 h-7 rounded-full bg-teal-600/15 text-teal-700 dark:text-teal-300 flex items-center justify-center text-xs font-semibold shrink-0">
+                  {currentUser.account_type.slice(0, 2).toUpperCase()}
+                </div>
+                {!sidebarCollapsed && (
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">{currentUser.username}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 capitalize">{currentUser.account_type} access</div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </aside>
+
+          {/* Main Column */}
+          <div className="flex-1 flex flex-col min-w-0">
+            {/* Top Bar */}
+            <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200/80 dark:border-slate-800 px-4 lg:px-7 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  onClick={() => setMobileSidebarOpen(true)}
+                  className="lg:hidden p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                  aria-label="Open menu"
+                >
+                  <Icon name="Menu" className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setSidebarCollapsed(v => !v)}
+                  className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  title="Collapse sidebar"
+                >
+                  <Icon name={sidebarCollapsed ? 'PanelLeftOpen' : 'PanelLeftClose'} className="w-4 h-4" />
+                </button>
+                <div className="flex items-center gap-2 text-sm truncate">
+                  <span className="text-slate-400 dark:text-slate-500 hidden sm:inline">{pageMeta[activePage]?.group}</span>
+                  <span className="text-slate-300 dark:text-slate-600 hidden sm:inline">/</span>
+                  <span className="font-semibold text-slate-900 dark:text-white truncate">{pageMeta[activePage]?.title}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <form onSubmit={handleGlobalSearchSubmit} className="hidden md:flex items-center relative">
+                  <span className="absolute left-2.5 text-slate-400"><Icon name="Search" className="w-3.5 h-3.5" /></span>
+                  <input
+                    type="text"
+                    value={globalSearch}
+                    onChange={(e) => setGlobalSearch(e.target.value)}
+                    placeholder="Search Application ID..."
+                    className="pl-8 pr-3 py-1.5 w-52 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500"
+                  />
+                </form>
+
+                {/* Theme toggle */}
+                <button
+                  onClick={() => setDarkMode(d => !d)}
+                  className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                >
+                  <Icon name={darkMode ? 'Sun' : 'Moon'} className="w-4 h-4" />
+                </button>
+
+                {/* Notifications */}
+                <div className="relative">
+                  <button
+                    onClick={() => { setNotifOpen(o => !o); setProfileMenuOpen(false); }}
+                    className="relative p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    title="Notifications"
+                  >
+                    <Icon name="Bell" className="w-4 h-4" />
+                    {(dashboardData?.stats?.pending_validation_tests > 0 || historyItems.length > 0) && (
+                      <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-teal-600" />
+                    )}
+                  </button>
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-3 z-50">
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                        <span className="text-xs font-semibold">Activity &amp; Alerts</span>
+                        <button onClick={() => setNotifOpen(false)} className="text-xs text-slate-400 hover:text-slate-600">Close</button>
+                      </div>
+                      <div className="space-y-2 max-h-60 overflow-y-auto text-xs">
+                        {dashboardData?.stats?.pending_validation_tests > 0 && (
+                          <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300">
+                            {dashboardData.stats.pending_validation_tests} validation test(s) are currently <strong>PENDING</strong> execution.
+                          </div>
+                        )}
+                        {historyItems.slice(0, 4).map(h => (
+                          <div key={h.id} className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                            <div className="flex items-center justify-between font-medium">
+                              <span>{h.application_id}</span>
+                              <span className={h.decision === 'ALLOWED' ? 'text-emerald-600' : 'text-rose-600'}>{h.decision}</span>
+                            </div>
+                            <div className="text-slate-500 dark:text-slate-400 mt-0.5">{h.from_status} &rarr; {h.to_status} by {h.actor_username}</div>
+                          </div>
+                        ))}
+                        {historyItems.length === 0 && !(dashboardData?.stats?.pending_validation_tests > 0) && (
+                          <div className="text-slate-400 py-2 text-center">No recent alerts.</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Profile Dropdown (Role Switcher) */}
+                <div className="relative">
+                  <button
+                    onClick={() => { setProfileMenuOpen(o => !o); setNotifOpen(false); }}
+                    className="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-teal-600 text-white text-[11px] font-semibold flex items-center justify-center">
+                      {currentUser.account_type.slice(0, 1).toUpperCase()}
+                    </div>
+                    <span className="hidden sm:inline text-xs font-medium max-w-[130px] truncate">{currentUser.display_name}</span>
+                    <Icon name="ChevronDown" className="w-3.5 h-3.5 text-slate-400" />
+                  </button>
+                  {profileMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-2 z-50">
+                      <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Switch Synthetic Account
+                      </div>
+                      {users.map(u => (
+                        <button
+                          key={u.username}
+                          onClick={() => { setActorUsername(u.username); setProfileMenuOpen(false); setSelectedAppId(null); setAppDetail(null); }}
+                          className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between ${
+                            u.username === actorUsername
+                              ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300 font-semibold'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          <div>
+                            <div>{u.display_name}</div>
+                            <div className="text-[11px] text-slate-400">{u.account_type}{u.mapped_application_role ? ` · owns role=${u.mapped_application_role}` : ''}</div>
+                          </div>
+                          {u.username === actorUsername && <Icon name="Check" className="w-3.5 h-3.5" />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </header>
+
+            {/* Toast Notification */}
+            {toast && (
+              <div className="fixed bottom-5 right-5 z-50 max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg p-3.5 flex items-start gap-3">
+                <div className={`mt-0.5 ${toast.type === 'error' ? 'text-rose-600' : 'text-teal-600'}`}>
+                  <Icon name={toast.type === 'error' ? 'AlertCircle' : 'CheckCircle2'} className="w-5 h-5" />
+                </div>
+                <div className="text-xs flex-1">
+                  <div className="font-semibold text-slate-900 dark:text-white">{toast.title}</div>
+                  <div className="text-slate-600 dark:text-slate-300 mt-0.5">{toast.message}</div>
+                </div>
+                <button onClick={() => setToast(null)} className="text-slate-400 hover:text-slate-600">
+                  <Icon name="X" className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {/* Page Body */}
+            <main className="flex-1 p-5 lg:p-7 max-w-[1400px] w-full mx-auto">
+              {activePage === 'dashboard' && (
+                <DashboardView
+                  dashboardData={dashboardData}
+                  appsData={appsData}
+                  appFilters={appFilters}
+                  setAppFilters={setAppFilters}
+                  onOpenDetail={openDetailDrawer}
+                  onTransition={handleTransition}
+                  openMenuRowId={openMenuRowId}
+                  setOpenMenuRowId={setOpenMenuRowId}
+                  darkMode={darkMode}
+                  onNavigate={setActivePage}
+                />
+              )}
+
+              {activePage === 'applications' && (
+                <ApplicationsView
+                  appsData={appsData}
+                  appFilters={appFilters}
+                  setAppFilters={setAppFilters}
+                  onOpenDetail={openDetailDrawer}
+                  onTransition={handleTransition}
+                  openMenuRowId={openMenuRowId}
+                  setOpenMenuRowId={setOpenMenuRowId}
+                  currentUser={currentUser}
+                  onOpenImport={() => { setImportResult(null); setImportOpen(true); }}
+                />
+              )}
+
+              {activePage === 'candidate-workflow' && (
+                <CandidateWorkflowView
+                  workflowData={workflowData}
+                  selectedState={selectedWorkflowState}
+                  setSelectedState={setSelectedWorkflowState}
+                  currentUser={currentUser}
+                  appsData={appsData}
+                  onTransition={handleTransition}
+                  onSwitchUser={setActorUsername}
+                  users={users}
+                />
+              )}
+
+              {activePage === 'roles' && (
+                <RoleManagementView
+                  users={users}
+                  currentUser={currentUser}
+                  onSwitchUser={setActorUsername}
+                  appsData={appsData}
+                  apiFetch={apiFetch}
+                  notify={notify}
+                  onRefresh={refreshAll}
+                />
+              )}
+
+              {activePage === 'workflow-mgmt' && (
+                <WorkflowManagementView
+                  workflowData={workflowData}
+                  apiFetch={apiFetch}
+                />
+              )}
+
+              {activePage === 'validation' && (
+                <ValidationView
+                  validationItems={validationItems}
+                  apiFetch={apiFetch}
+                  notify={notify}
+                  onReload={loadWorkflowAndValidation}
+                />
+              )}
+
+              {activePage === 'reports' && (
+                <ReportsView reportsData={reportsData} />
+              )}
+
+              {activePage === 'settings' && (
+                <SettingsView
+                  darkMode={darkMode}
+                  setDarkMode={setDarkMode}
+                  users={users}
+                  actorUsername={actorUsername}
+                  setActorUsername={setActorUsername}
+                  apiFetch={apiFetch}
+                  notify={notify}
+                  onRefresh={refreshAll}
+                />
+              )}
+            </main>
+          </div>
+
+          {/* Application Details Drawer */}
+          {selectedAppId && (
+            <ApplicationDrawer
+              detail={appDetail}
+              onClose={() => { setSelectedAppId(null); setAppDetail(null); }}
+              onTransition={handleTransition}
+              currentUser={currentUser}
+            />
+          )}
+
+          {/* CSV Import Modal */}
+          {importOpen && (
+            <CsvImportModal
+              onClose={() => setImportOpen(false)}
+              csvPasteText={csvPasteText}
+              setCsvPasteText={setCsvPasteText}
+              importResult={importResult}
+              setImportResult={setImportResult}
+              apiFetch={apiFetch}
+              onSuccess={refreshAll}
+            />
+          )}
+        </div>
+      );
+    }
+
+    function ApplicationsTable({
+      items,
+      total,
+      page,
+      pageSize,
+      filters,
+      setFilters,
+      onOpenDetail,
+      onTransition,
+      openMenuRowId,
+      setOpenMenuRowId,
+      compact = false,
+    }) {
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const toggleSort = (col) => {
+        setFilters(prev => ({
+          ...prev,
+          sort_by: col,
+          sort_dir: prev.sort_by === col && prev.sort_dir === 'asc' ? 'desc' : 'asc',
+          page: 1,
+        }));
+      };
+
+      const SortHeader = ({ col, label }) => (
+        <th
+          onClick={() => toggleSort(col)}
+          className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 cursor-pointer select-none hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap"
+        >
+          <span className="inline-flex items-center gap-1">
+            {label}
+            <Icon name={filters.sort_by === col ? (filters.sort_dir === 'asc' ? 'ArrowUp' : 'ArrowDown') : 'ArrowUpDown'} className="w-3 h-3 opacity-60" />
+          </span>
+        </th>
+      );
+
+      return (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800">
+                <tr>
+                  <SortHeader col="application_id" label="Application ID" />
+                  <SortHeader col="role" label="Role" />
+                  <SortHeader col="submitted_date" label={compact ? "Submitted Date" : "Submission Date"} />
+                  <SortHeader col="status" label={compact ? "Application Status" : "Current Status"} />
+                  <SortHeader col="reviewer_role" label="Reviewer Role" />
+                  <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                {items.map(row => (
+                  <tr
+                    key={row.application_id}
+                    onClick={() => onOpenDetail(row.application_id)}
+                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
+                  >
+                    <td className="px-4 py-3 font-medium text-slate-900 dark:text-white whitespace-nowrap">
+                      <div>{row.application_id}</div>
+                      {row.source_origin !== 'supplied_practice_csv' && (
+                        <span className="text-[10px] text-teal-600 dark:text-teal-400 font-medium">{row.source_origin}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap"><RoleChip role={row.role} /></td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      <span>{row.submitted_date}</span>
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap"><StatusBadge status={row.status} /></td>
+                    <td className="px-4 py-3 whitespace-nowrap"><ReviewerBadge reviewerRole={row.reviewer_role} /></td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-1.5 relative">
+                        <button
+                          onClick={() => onOpenDetail(row.application_id)}
+                          className="px-2.5 py-1 text-xs font-medium rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        >
+                          View details
+                        </button>
+                        {!compact && (
+                          <>
+                            <button
+                              onClick={() => setOpenMenuRowId(openMenuRowId === row.application_id ? null : row.application_id)}
+                              className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                              title="More actions"
+                            >
+                              <Icon name="MoreVertical" className="w-4 h-4" />
+                            </button>
+                            {openMenuRowId === row.application_id && (
+                              <div className="absolute right-0 top-8 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg py-1 z-30 text-left">
+                                <button
+                                  onClick={() => onOpenDetail(row.application_id)}
+                                  className="w-full px-3 py-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                                >
+                                  <Icon name="Eye" className="w-3.5 h-3.5" /> Inspect &amp; History
+                                </button>
+                                {row.status === 'pending' && (
+                                  <button
+                                    onClick={() => onTransition(row.application_id, 'open')}
+                                    className="w-full px-3 py-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-teal-700 dark:text-teal-300"
+                                  >
+                                    <Icon name="PlayCircle" className="w-3.5 h-3.5" /> Move to Open
+                                  </button>
+                                )}
+                                {row.status !== 'closed' ? (
+                                  <button
+                                    onClick={() => onTransition(row.application_id, 'closed')}
+                                    className="w-full px-3 py-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                                  >
+                                    <Icon name="Lock" className="w-3.5 h-3.5" /> Close Application
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => onTransition(row.application_id, 'open')}
+                                    className="w-full px-3 py-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 text-slate-400"
+                                  >
+                                    <Icon name="Ban" className="w-3.5 h-3.5" /> Test Reopen (Blocked)
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {items.length === 0 && (
+                  <tr>
+                    <td colSpan="6" className="px-4 py-10 text-center text-sm text-slate-400">
+                      No matching application records found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination Footer */}
+          <div className="px-4 py-3 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+            <div>
+              Showing {items.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, total)} of {total} applications
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                disabled={page <= 1}
+                onClick={() => setFilters(p => ({ ...p, page: p.page - 1 }))}
+                className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                Previous
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                <button
+                  key={p}
+                  onClick={() => setFilters(prev => ({ ...prev, page: p }))}
+                  className={`w-7 h-7 rounded-md border text-xs font-medium ${
+                    p === page
+                      ? 'bg-teal-50 border-teal-300 text-teal-700 dark:bg-teal-950/60 dark:border-teal-700 dark:text-teal-300'
+                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+              <button
+                disabled={page >= totalPages}
+                onClick={() => setFilters(p => ({ ...p, page: p.page + 1 }))}
+                className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function DashboardView({
+      dashboardData,
+      appsData,
+      appFilters,
+      setAppFilters,
+      onOpenDetail,
+      onTransition,
+      openMenuRowId,
+      setOpenMenuRowId,
+      darkMode,
+      onNavigate,
+    }) {
+      const stats = dashboardData?.stats || { total: 0, pending: 0, open: 0, closed: 0, role_counts: {}, reviewer_counts: {} };
+      const cards = [
+        { label: 'Total Applications', value: stats.total, icon: 'FolderKanban', sub: 'Imported from practice-data.csv' },
+        { label: 'Pending Applications', value: stats.pending, icon: 'Clock', sub: 'Awaiting initial review' },
+        { label: 'Open Applications', value: stats.open, icon: 'Activity', sub: 'Active evaluation stage' },
+        { label: 'Closed Applications', value: stats.closed, icon: 'CheckCircle2', sub: 'Terminal state records' },
+      ];
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Welcome to Recruitment Management
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Manage applications, track workflow progress and control recruitment operations from one place.
+              </p>
+            </div>
+            <button
+              onClick={() => onNavigate('applications')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm"
+            >
+              Manage Applications <Icon name="ArrowRight" className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* 4 Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {cards.map(c => (
+              <div key={c.label} className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+                <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-medium">{c.label}</span>
+                  <Icon name={c.icon} className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                </div>
+                <div className="font-display text-2xl font-bold mt-2 text-slate-900 dark:text-white">{c.value}</div>
+                <div className="text-xs text-slate-400 mt-1">{c.sub}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Status Visualization + Recent Applications */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <div className="text-sm font-semibold mb-1">Application Status Distribution</div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">Live counts from SQLite database</p>
+              <StatusDoughnut stats={stats} darkMode={darkMode} />
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2 text-xs">
+                <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                  <div className="text-slate-400">Recruiter Assigned</div>
+                  <div className="font-semibold text-sm mt-0.5">{stats.reviewer_counts?.recruiter || 0}</div>
+                </div>
+                <div className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                  <div className="text-slate-400">Viewer Assigned</div>
+                  <div className="font-semibold text-sm mt-0.5">{stats.reviewer_counts?.viewer || 0}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="xl:col-span-2 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold">Recent Applications</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={appFilters.search}
+                    onChange={(e) => setAppFilters(p => ({ ...p, search: e.target.value, page: 1 }))}
+                    placeholder="Search ID..."
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  />
+                  <select
+                    value={appFilters.status}
+                    onChange={(e) => setAppFilters(p => ({ ...p, status: e.target.value, page: 1 }))}
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  >
+                    <option value="">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="open">Open</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                  <select
+                    value={appFilters.role}
+                    onChange={(e) => setAppFilters(p => ({ ...p, role: e.target.value, page: 1 }))}
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  >
+                    <option value="">All Roles</option>
+                    <option value="owner">owner</option>
+                    <option value="agent">agent</option>
+                    <option value="requester">requester</option>
+                  </select>
+                  <select
+                    value={appFilters.reviewer_role}
+                    onChange={(e) => setAppFilters(p => ({ ...p, reviewer_role: e.target.value, page: 1 }))}
+                    className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                  >
+                    <option value="">All Reviewers</option>
+                    <option value="recruiter">recruiter</option>
+                    <option value="viewer">viewer</option>
+                  </select>
+                </div>
+              </div>
+
+              <ApplicationsTable
+                items={appsData.items}
+                total={appsData.total}
+                page={appsData.page}
+                pageSize={appsData.page_size}
+                filters={appFilters}
+                setFilters={setAppFilters}
+                onOpenDetail={onOpenDetail}
+                onTransition={onTransition}
+                openMenuRowId={openMenuRowId}
+                setOpenMenuRowId={setOpenMenuRowId}
+                compact={true}
+              />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function ApplicationsView({
+      appsData,
+      appFilters,
+      setAppFilters,
+      onOpenDetail,
+      onTransition,
+      openMenuRowId,
+      setOpenMenuRowId,
+      currentUser,
+      onOpenImport,
+    }) {
+      const counts = appsData.tab_counts || { all: 0, pending: 0, open: 0, closed: 0 };
+      const tabs = [
+        { key: '', label: `All (${counts.all || 0})` },
+        { key: 'pending', label: `Pending (${counts.pending || 0})` },
+        { key: 'open', label: `Open (${counts.open || 0})` },
+        { key: 'closed', label: `Closed (${counts.closed || 0})` },
+      ];
+
+      return (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Applications</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Review and manage all submitted applications.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              {currentUser.account_type === 'candidate' && (
+                <span className="text-xs px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                  Scoped to synthetic role={currentUser.mapped_application_role}
+                </span>
+              )}
+              <button
+                onClick={onOpenImport}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
+              >
+                <Icon name="Upload" className="w-3.5 h-3.5" /> Import CSV
+              </button>
+            </div>
+          </div>
+
+          {/* Horizontal Filter Tabs + Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-5">
+              {tabs.map(t => (
+                <button
+                  key={t.key || 'all'}
+                  onClick={() => setAppFilters(p => ({ ...p, status: t.key, page: 1 }))}
+                  className={`pb-2.5 text-sm font-medium border-b-2 transition-colors ${
+                    appFilters.status === t.key
+                      ? 'border-teal-600 text-teal-700 dark:text-teal-300'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pb-2">
+              <input
+                type="text"
+                value={appFilters.search}
+                onChange={(e) => setAppFilters(p => ({ ...p, search: e.target.value, page: 1 }))}
+                placeholder="Search Application ID..."
+                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+              <select
+                value={appFilters.role}
+                onChange={(e) => setAppFilters(p => ({ ...p, role: e.target.value, page: 1 }))}
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              >
+                <option value="">All Roles</option>
+                <option value="owner">owner</option>
+                <option value="agent">agent</option>
+                <option value="requester">requester</option>
+              </select>
+              <select
+                value={appFilters.reviewer_role}
+                onChange={(e) => setAppFilters(p => ({ ...p, reviewer_role: e.target.value, page: 1 }))}
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+              >
+                <option value="">All Reviewers</option>
+                <option value="recruiter">recruiter</option>
+                <option value="viewer">viewer</option>
+              </select>
+            </div>
+          </div>
+
+          <ApplicationsTable
+            items={appsData.items}
+            total={appsData.total}
+            page={appsData.page}
+            pageSize={appsData.page_size}
+            filters={appFilters}
+            setFilters={setAppFilters}
+            onOpenDetail={onOpenDetail}
+            onTransition={onTransition}
+            openMenuRowId={openMenuRowId}
+            setOpenMenuRowId={setOpenMenuRowId}
+          />
+        </div>
+      );
+    }
+
+    function ApplicationDrawer({ detail, onClose, onTransition, currentUser }) {
+      const app = detail?.application;
+      const history = detail?.history || [];
+      const [note, setNote] = useState('');
+
+      return (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-[1px]" onClick={onClose}>
+          <div
+            className="w-full max-w-lg bg-white dark:bg-slate-900 h-full shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <h3 className="font-display font-bold text-base">{app ? app.application_id : 'Loading...'}</h3>
+                {app && <StatusBadge status={app.status} />}
+              </div>
+              <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <Icon name="X" className="w-4 h-4" />
+              </button>
+            </div>
+
+            {app && (
+              <div className="p-6 overflow-y-auto flex-1 space-y-5 text-sm">
+                {/* Original CSV Fields */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Application Role</div>
+                    <div className="mt-1 font-semibold">{app.role}</div>
+                  </div>
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Assigned Reviewer Role</div>
+                    <div className="mt-1 font-semibold">{app.reviewer_role}</div>
+                  </div>
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 col-span-2">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Submitted Date (Preserved Verbatim)</div>
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      <span className="font-semibold">{app.submitted_date}</span>
+                      <span className="text-[11px] px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300">
+                        {app.date_format_status}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Candidate vs Recruiter State View */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Candidate View</div>
+                    <code className="text-xs font-semibold text-teal-700 dark:text-teal-300 mt-1 block">{app.candidate_state_label}</code>
+                  </div>
+                  <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+                    <div className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Recruiter View</div>
+                    <code className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1 block">{app.recruiter_state_label}</code>
+                  </div>
+                </div>
+
+                {/* Permissions & Actions */}
+                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Workflow Actions</span>
+                    <span className="text-xs text-slate-400">Active actor: {currentUser.account_type}</span>
+                  </div>
+                  <input
+                    type="text"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Optional transition audit note..."
+                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    {app.status === 'pending' && (
+                      <button
+                        onClick={() => onTransition(app.application_id, 'open', note)}
+                        className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold"
+                      >
+                        Move to Open
+                      </button>
+                    )}
+                    {app.status !== 'closed' && (
+                      <button
+                        onClick={() => onTransition(app.application_id, 'closed', note)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold"
+                      >
+                        Close Application
+                      </button>
+                    )}
+                    {app.status === 'closed' && (
+                      <button
+                        onClick={() => onTransition(app.application_id, 'open', note)}
+                        className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium"
+                      >
+                        Test Terminal Guard (Closed &rarr; Open)
+                      </button>
+                    )}
+                  </div>
+                  {currentUser.account_type !== 'recruiter' && (
+                    <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg">
+                      Current account is <strong>{currentUser.account_type}</strong>. Clicking transition buttons sends a real request that is blocked by the FastAPI backend (HTTP 403).
+                    </div>
+                  )}
+                </div>
+
+                {/* History Timeline */}
+                <div>
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Application Status History</h4>
+                  {history.length === 0 ? (
+                    <div className="text-xs text-slate-400 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40">
+                      No status transitions recorded for this application yet.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {history.map(h => (
+                        <div key={h.id} className="p-2.5 rounded-lg border border-slate-200/80 dark:border-slate-800 text-xs">
+                          <div className="flex items-center justify-between font-semibold">
+                            <span>{h.from_status} &rarr; {h.to_status}</span>
+                            <span className={h.decision === 'ALLOWED' ? 'text-emerald-600' : 'text-rose-600'}>{h.decision}</span>
+                          </div>
+                          <div className="text-slate-600 dark:text-slate-300 mt-0.5">{h.reason}</div>
+                          <div className="text-[11px] text-slate-400 mt-1">{h.actor_username} ({h.actor_account_type}) &bull; {h.created_at}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function CandidateWorkflowView({
+      workflowData,
+      selectedState,
+      setSelectedState,
+      currentUser,
+      appsData,
+      onTransition,
+      onSwitchUser,
+      users,
+    }) {
+      const states = workflowData.states || [];
+      const activeObj = states.find(s => s.state_key === selectedState) || states[0];
+      const candidateUsers = users.filter(u => u.account_type === 'candidate');
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight">Candidate Workflow</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Interactive application lifecycle: Pending &rarr; Open &rarr; Closed (terminal). Click any state to inspect permissions.
+            </p>
+          </div>
+
+          {/* Interactive Flowchart */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-6 shadow-sm">
+            <div className="flex flex-col md:flex-row items-center justify-center gap-4">
+              {states.map((st, idx) => (
+                <React.Fragment key={st.state_key}>
+                  <button
+                    onClick={() => setSelectedState(st.state_key)}
+                    className={`w-full md:w-64 text-left p-4 rounded-xl border-2 transition-all ${
+                      selectedState === st.state_key
+                        ? 'border-teal-600 bg-teal-50/60 dark:bg-teal-950/30 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-700 hover:border-teal-400'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-display font-bold text-base">{st.display_name}</span>
+                      <StatusBadge status={st.state_key} />
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-2">{st.description}</p>
+                    <div className="text-[11px] font-medium text-teal-700 dark:text-teal-300 mt-2">
+                      {st.is_terminal ? 'Terminal State' : 'Click for state details'}
+                    </div>
+                  </button>
+                  {idx < states.length - 1 && (
+                    <div className="text-slate-400 flex flex-col items-center">
+                      <Icon name="ArrowRight" className="w-5 h-5 hidden md:block" />
+                      <Icon name="ArrowDown" className="w-5 h-5 md:hidden" />
+                    </div>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+
+            {activeObj && (
+              <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                  <div className="font-semibold text-slate-400 uppercase">Responsible User</div>
+                  <div className="mt-1 font-semibold text-sm">{activeObj.responsible_role}</div>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                  <div className="font-semibold text-slate-400 uppercase">Allowed Actions</div>
+                  <div className="mt-1 text-slate-700 dark:text-slate-200">{activeObj.allowed_actions}</div>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                  <div className="font-semibold text-slate-400 uppercase">Candidate / Recruiter Labels</div>
+                  <div className="mt-1"><code>{activeObj.candidate_state_label}</code> / <code>{activeObj.recruiter_state_label}</code></div>
+                </div>
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                  <div className="font-semibold text-slate-400 uppercase">Transition Conditions</div>
+                  <div className="mt-1 text-slate-700 dark:text-slate-200">{activeObj.transition_conditions}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 3-Role Permission Summary + Candidate Tracking View */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <div className="font-semibold text-sm flex items-center gap-2 mb-2">
+                <Icon name="User" className="w-4 h-4 text-teal-600" /> Candidate Permissions
+              </div>
+              <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+                <li>View their own mapped applications.</li>
+                <li>Track current status (<code>Pending</code>, <code>Open</code>, <code>Closed</code>).</li>
+                <li>See permitted status descriptions.</li>
+                <li className="text-rose-600 dark:text-rose-400">Blocked by backend from changing recruiter statuses.</li>
+              </ul>
+            </div>
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <div className="font-semibold text-sm flex items-center gap-2 mb-2">
+                <Icon name="ShieldCheck" className="w-4 h-4 text-teal-600" /> Recruiter Permissions
+              </div>
+              <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+                <li>View and review all application records.</li>
+                <li>Advance <code>Pending &rarr; Open</code>.</li>
+                <li>Close applications (<code>Pending &rarr; Closed</code>, <code>Open &rarr; Closed</code>).</li>
+                <li>View complete workflow status history.</li>
+              </ul>
+            </div>
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <div className="font-semibold text-sm flex items-center gap-2 mb-2">
+                <Icon name="Eye" className="w-4 h-4 text-teal-600" /> Viewer Permissions
+              </div>
+              <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+                <li>View permitted application records.</li>
+                <li>View status information and details read-only.</li>
+                <li className="text-rose-600 dark:text-rose-400">Blocked by backend from changing any application status.</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Applicant-Facing Ownership Preview */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-sm font-semibold">Applicant-Facing Tracking Demo (Synthetic Ownership Mapping)</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Because the supplied CSV has no candidate account IDs, synthetic candidate logins map to CSV <code>role</code> values (<code>requester</code>, <code>agent</code>, <code>owner</code>).
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {candidateUsers.map(cu => (
+                  <button
+                    key={cu.username}
+                    onClick={() => onSwitchUser(cu.username)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
+                      currentUser.username === cu.username
+                        ? 'bg-teal-50 border-teal-300 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300'
+                        : 'border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    Preview as {cu.mapped_application_role}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {appsData.items.slice(0, 4).map(a => (
+                <div key={a.application_id} className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
+                  <div className="flex items-center justify-between font-semibold">
+                    <span>{a.application_id}</span>
+                    <StatusBadge status={a.status} />
+                  </div>
+                  <div className="text-slate-500 mt-1">State: <code>{a.candidate_state_label}</code></div>
+                  <div className="text-slate-400 mt-0.5">Submitted: {a.submitted_date}</div>
+                  <button
+                    onClick={() => onTransition(a.application_id, a.status === 'pending' ? 'open' : 'closed')}
+                    className="mt-2.5 w-full py-1 rounded border border-slate-200 dark:border-slate-700 text-[11px] hover:bg-slate-50 dark:hover:bg-slate-800"
+                  >
+                    Attempt Status Change
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function RoleManagementView({ users, currentUser, onSwitchUser, appsData, apiFetch, notify, onRefresh }) {
+      const [testAppId, setTestAppId] = useState('APPLICATION-0001');
+      const [testTarget, setTestTarget] = useState('open');
+      const [testActor, setTestActor] = useState('audit_viewer');
+      const [testResponse, setTestResponse] = useState(null);
+
+      const runBackendRbacTest = async () => {
+        try {
+          const res = await fetch(`/api/applications/${testAppId}/transition`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Actor-Username': testActor,
+            },
+            body: JSON.stringify({ target_status: testTarget, note: 'RBAC verification' }),
+          });
+          const data = await res.json();
+          setTestResponse({ status: res.status, ok: res.ok, body: data });
+          await onRefresh();
+        } catch (err) {
+          notify('error', 'Request Error', err.message);
+        }
+      };
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight">Role Management &amp; Access Control</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Reviewer permissions (<code>recruiter</code>, <code>viewer</code>) are strictly separated from CSV application roles (<code>owner</code>, <code>agent</code>, <code>requester</code>).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <h2 className="text-sm font-semibold mb-3">Synthetic Portal Accounts &amp; Permissions</h2>
+              <div className="space-y-2.5">
+                {users.map(u => (
+                  <div key={u.username} className="p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+                    <div className="text-xs">
+                      <div className="font-semibold text-slate-900 dark:text-white">{u.display_name}</div>
+                      <div className="text-slate-500 mt-0.5">
+                        Username: <code>{u.username}</code> &bull; Access: <strong>{u.account_type}</strong>
+                        {u.mapped_application_role ? ` · Maps CSV role=${u.mapped_application_role}` : ''}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => onSwitchUser(u.username)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium border ${
+                        currentUser.username === u.username
+                          ? 'bg-teal-600 text-white border-teal-600'
+                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {currentUser.username === u.username ? 'Active' : 'Use Role'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold">Live Backend RBAC Enforcement Tester</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Tests real FastAPI endpoint protection. Unauthorized actions return HTTP 403 and log DENIED in SQLite.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div>
+                  <label className="block font-medium mb-1">Actor Account</label>
+                  <select value={testActor} onChange={e => setTestActor(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    {users.map(u => <option key={u.username} value={u.username}>{u.username} ({u.account_type})</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium mb-1">Application</label>
+                  <select value={testAppId} onChange={e => setTestAppId(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    {(appsData.items || []).map(a => <option key={a.application_id} value={a.application_id}>{a.application_id} ({a.status})</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium mb-1">Target Status</label>
+                  <select value={testTarget} onChange={e => setTestTarget(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    <option value="open">open</option>
+                    <option value="closed">closed</option>
+                    <option value="pending">pending</option>
+                  </select>
+                </div>
+              </div>
+              <button
+                onClick={runBackendRbacTest}
+                className="px-3.5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold"
+              >
+                Execute Backend Transition Request
+              </button>
+              {testResponse && (
+                <div className={`p-3 rounded-lg text-xs border ${
+                  testResponse.ok
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300'
+                    : 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-300'
+                }`}>
+                  <div className="font-semibold">HTTP {testResponse.status} {testResponse.ok ? 'ALLOWED' : 'BLOCKED'}</div>
+                  <pre className="mt-1.5 whitespace-pre-wrap font-mono text-[11px]">{JSON.stringify(testResponse.body, null, 2)}</pre>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function WorkflowManagementView({ workflowData, apiFetch }) {
+      const [fromState, setFromState] = useState('pending');
+      const [toState, setToState] = useState('open');
+      const [actorType, setActorType] = useState('recruiter');
+      const [valResult, setValResult] = useState(null);
+
+      const checkTransition = async () => {
+        const res = await apiFetch('/api/workflow/validate-transition', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from_state: fromState, to_state: toState, actor_account_type: actorType }),
+        });
+        setValResult(res);
+      };
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight">Workflow Management</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Active states, permitted transitions, role permissions matrix, and transition validation.
+            </p>
+          </div>
+
+          {/* Compact Flow + Validator */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <h2 className="text-sm font-semibold mb-3">Permissions Matrix (workflow_transitions)</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700">
+                    <tr>
+                      <th className="px-3 py-2 text-left">ID</th>
+                      <th className="px-3 py-2 text-left">Transition</th>
+                      <th className="px-3 py-2 text-left">Action</th>
+                      <th className="px-3 py-2 text-left">Recruiter</th>
+                      <th className="px-3 py-2 text-left">Viewer</th>
+                      <th className="px-3 py-2 text-left">Candidate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {(workflowData.transitions || []).map(tr => (
+                      <tr key={tr.id}>
+                        <td className="px-3 py-2.5 font-mono">{tr.id}</td>
+                        <td className="px-3 py-2.5 font-medium">{tr.from_state} &rarr; {tr.to_state}</td>
+                        <td className="px-3 py-2.5">{tr.action_name}</td>
+                        <td className="px-3 py-2.5 text-emerald-600 font-semibold">Allowed</td>
+                        <td className="px-3 py-2.5 text-rose-600">Denied</td>
+                        <td className="px-3 py-2.5 text-rose-600">Denied</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td className="px-3 py-2.5 font-mono">TERM</td>
+                      <td className="px-3 py-2.5 font-medium">closed &rarr; any</td>
+                      <td className="px-3 py-2.5">Terminal Lock</td>
+                      <td className="px-3 py-2.5 text-rose-600">Denied</td>
+                      <td className="px-3 py-2.5 text-rose-600">Denied</td>
+                      <td className="px-3 py-2.5 text-rose-600">Denied</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+              <h2 className="text-sm font-semibold">Transition Validation Tester</h2>
+              <div className="space-y-2 text-xs">
+                <div>
+                  <label className="block font-medium mb-1">From State</label>
+                  <select value={fromState} onChange={e => setFromState(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    <option value="pending">pending</option>
+                    <option value="open">open</option>
+                    <option value="closed">closed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium mb-1">To State</label>
+                  <select value={toState} onChange={e => setToState(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    <option value="open">open</option>
+                    <option value="closed">closed</option>
+                    <option value="pending">pending</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium mb-1">Actor Role</label>
+                  <select value={actorType} onChange={e => setActorType(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    <option value="recruiter">recruiter</option>
+                    <option value="viewer">viewer</option>
+                    <option value="candidate">candidate</option>
+                  </select>
+                </div>
+                <button onClick={checkTransition} className="w-full py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold">
+                  Validate Rule
+                </button>
+              </div>
+              {valResult && (
+                <div className={`p-3 rounded-lg text-xs ${
+                  valResult.valid
+                    ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+                    : 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300'
+                }`}>
+                  <strong>{valResult.valid ? 'VALID' : 'INVALID'} ({valResult.code})</strong>
+                  <div className="mt-1">{valResult.reason}</div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function ValidationView({ validationItems, apiFetch, notify, onReload }) {
+      const [form, setForm] = useState({
+        test_id: 'T04',
+        test_case: 'Custom constraint check',
+        expected: '',
+        observed: '',
+        pass_fail: 'PENDING',
+        evidence: '',
+      });
+
+      const runTest = async (testId) => {
+        try {
+          await apiFetch(`/api/validation/run/${testId}`, { method: 'POST' });
+          notify('success', `Executed ${testId}`, 'Observed result and timestamped evidence saved to SQLite.');
+          await onReload();
+        } catch (err) {
+          notify('error', 'Execution Error', err.message);
+        }
+      };
+
+      const resetTemplates = async () => {
+        await apiFetch('/api/validation/reset', { method: 'POST' });
+        notify('success', 'Reset to Template', 'Validation tests restored to PENDING state.');
+        await onReload();
+      };
+
+      const saveCustom = async (e) => {
+        e.preventDefault();
+        try {
+          await apiFetch('/api/validation/record', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(form),
+          });
+          notify('success', 'Test Recorded', `${form.test_id} saved as ${form.pass_fail}.`);
+          await onReload();
+        } catch (err) {
+          notify('error', 'Validation Error', err.message);
+        }
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight">Validation &amp; Testing</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Seeded from <code>validation-template.csv</code>. Unexecuted tests remain <strong>PENDING</strong> until executed or recorded with evidence.
+              </p>
+            </div>
+            <button
+              onClick={resetTemplates}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              Reset to Template (PENDING)
+            </button>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th className="px-4 py-3 text-left">Test ID</th>
+                    <th className="px-4 py-3 text-left">Test Case</th>
+                    <th className="px-4 py-3 text-left">Expected Result</th>
+                    <th className="px-4 py-3 text-left">Observed Result</th>
+                    <th className="px-4 py-3 text-left">Status</th>
+                    <th className="px-4 py-3 text-left">Evidence</th>
+                    <th className="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {validationItems.map(item => (
+                    <tr key={item.test_id}>
+                      <td className="px-4 py-3 font-mono font-semibold">{item.test_id}</td>
+                      <td className="px-4 py-3 font-medium">{item.test_case}</td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs">{item.expected || '—'}</td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs">{item.observed || <span className="italic text-slate-400">Not executed yet</span>}</td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-0.5 rounded-full font-semibold ${
+                          item.pass_fail === 'PASS'
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                            : item.pass_fail === 'FAIL'
+                              ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                        }`}>
+                          {item.pass_fail}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-slate-500 max-w-xs">{item.evidence || '—'}</td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        {['T01', 'T02', 'T03'].includes(item.test_id) && (
+                          <button
+                            onClick={() => runTest(item.test_id)}
+                            className="px-2.5 py-1 rounded-md bg-teal-600 hover:bg-teal-700 text-white font-semibold"
+                          >
+                            Execute Test
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <form onSubmit={saveCustom} className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3">
+            <h2 className="text-sm font-semibold">Record Validation Result &amp; Attach Evidence</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <input value={form.test_id} onChange={e => setForm(f => ({ ...f, test_id: e.target.value }))} placeholder="Test ID (e.g. T04)" className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" required />
+              <input value={form.test_case} onChange={e => setForm(f => ({ ...f, test_case: e.target.value }))} placeholder="Test case description" className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" required />
+              <select value={form.pass_fail} onChange={e => setForm(f => ({ ...f, pass_fail: e.target.value }))} className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                <option value="PENDING">PENDING</option>
+                <option value="PASS">PASS</option>
+                <option value="FAIL">FAIL</option>
+              </select>
+              <input value={form.expected} onChange={e => setForm(f => ({ ...f, expected: e.target.value }))} placeholder="Expected result" className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              <input value={form.observed} onChange={e => setForm(f => ({ ...f, observed: e.target.value }))} placeholder="Observed result" className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+              <input value={form.evidence} onChange={e => setForm(f => ({ ...f, evidence: e.target.value }))} placeholder="Evidence reference / log" className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
+            </div>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">
+              Save Test Record
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    function ReportsView({ reportsData }) {
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-2xl font-bold tracking-tight">Reports &amp; Database Schema</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Data dictionary, relational SQLite DDL (6 tables), and original-to-output export tools.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <a href="/api/export/applications.csv" className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+                Download CSV
+              </a>
+              <a href="/api/export/applications.json" className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">
+                Download JSON
+              </a>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <h2 className="text-sm font-semibold mb-3">Data Dictionary (input/data-dictionary.csv)</h2>
+              <table className="w-full text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th className="px-3 py-2 text-left">Field</th>
+                    <th className="px-3 py-2 text-left">Example</th>
+                    <th className="px-3 py-2 text-left">Meaning / Unit</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {(reportsData?.data_dictionary || []).map(d => (
+                    <tr key={d.field}>
+                      <td className="px-3 py-2 font-mono font-semibold">{d.field}</td>
+                      <td className="px-3 py-2 font-mono">{d.example}</td>
+                      <td className="px-3 py-2 text-slate-600 dark:text-slate-300">{d.meaning_or_unit}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm">
+              <h2 className="text-sm font-semibold mb-3">Relational SQLite Schema (schema/database-schema.sql)</h2>
+              <pre className="p-3 rounded-lg bg-slate-950 text-slate-200 text-[11px] overflow-x-auto max-h-80 font-mono">
+                {reportsData?.database_schema_sql || 'Loading schema...'}
+              </pre>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function SettingsView({ darkMode, setDarkMode, users, actorUsername, setActorUsername, apiFetch, notify, onRefresh }) {
+      const handleResetDb = async () => {
+        try {
+          const res = await apiFetch('/api/admin/reset-db', { method: 'POST' });
+          notify('success', 'Database Reset', res.message);
+          await onRefresh();
+        } catch (err) {
+          notify('error', `Blocked (HTTP ${err.status || 403})`, err.message);
+        }
+      };
+
+      return (
+        <div className="space-y-6 max-w-3xl">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight">Settings</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Configure appearance, active synthetic persona, and database state.</p>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-5 text-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-semibold">Appearance Theme</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Switch between light SaaS mode and dark mode.</div>
+              </div>
+              <button
+                onClick={() => setDarkMode(d => !d)}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+              >
+                {darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              </button>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-semibold">Active Portal Account</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Sent via <code>X-Actor-Username</code> header to FastAPI backend.</div>
+              </div>
+              <select
+                value={actorUsername}
+                onChange={(e) => setActorUsername(e.target.value)}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+              >
+                {users.map(u => <option key={u.username} value={u.username}>{u.display_name} ({u.account_type})</option>)}
+              </select>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-semibold">Reset SQLite Database</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Re-seeds the 24 original records from <code>input/practice-data.csv</code> (Recruiter only).</div>
+              </div>
+              <button
+                onClick={handleResetDb}
+                className="px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/30"
+              >
+                Reset Database
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function CsvImportModal({ onClose, csvPasteText, setCsvPasteText, importResult, setImportResult, apiFetch, onSuccess }) {
+      const fileRef = useRef(null);
+
+      const handlePasteImport = async () => {
+        try {
+          const res = await apiFetch('/api/applications/import-text', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ csv_text: csvPasteText, source_origin: 'synthetic_test' }),
+          });
+          setImportResult(res);
+          await onSuccess();
+        } catch (err) {
+          setImportResult({ error: err.message });
+        }
+      };
+
+      const handleFileUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append('file', file);
+        try {
+          const res = await apiFetch('/api/applications/import?source_origin=csv_import', {
+            method: 'POST',
+            body: formData,
+          });
+          setImportResult(res);
+          await onSuccess();
+        } catch (err) {
+          setImportResult({ error: err.message });
+        }
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={onClose}>
+          <div className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-6 space-y-4" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-base">Import &amp; Validate Application CSV</h3>
+              <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><Icon name="X" className="w-4 h-4" /></button>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Validates headers, missing values, duplicates, valid enums (<code>owner</code>/<code>agent</code>/<code>requester</code>, <code>pending</code>/<code>open</code>/<code>closed</code>, <code>recruiter</code>/<code>viewer</code>), without silently altering values.
+            </p>
+            <div>
+              <label className="block text-xs font-semibold mb-1.5">Upload .csv file</label>
+              <input ref={fileRef} type="file" accept=".csv" onChange={handleFileUpload} className="text-xs" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1.5">Or test with synthetic CSV text</label>
+              <textarea
+                rows="4"
+                value={csvPasteText}
+                onChange={e => setCsvPasteText(e.target.value)}
+                className="w-full p-2.5 text-xs font-mono rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+              />
+              <button onClick={handlePasteImport} className="mt-2 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">
+                Validate &amp; Import Text
+              </button>
+            </div>
+
+            {importResult && (
+              <div className={`p-3 rounded-lg text-xs border ${importResult.error ? 'bg-rose-50 border-rose-200 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300' : 'bg-slate-50 border-slate-200 dark:bg-slate-800'}`}>
+                <pre className="whitespace-pre-wrap font-mono text-[11px]">{JSON.stringify(importResult, null, 2)}</pre>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
