@@ -63,6 +63,37 @@ class PortalSessionState:
         with val_csv.open("r", encoding="utf-8", newline="") as f:
             return list(csv.DictReader(f))
 
+    def data_dictionary(self) -> list[dict[str, str]]:
+        dict_csv = self.root / "input" / "data-dictionary.csv"
+        if not dict_csv.exists():
+            return []
+        with dict_csv.open("r", encoding="utf-8", newline="") as f:
+            return list(csv.DictReader(f))
+
+    def schema_doc(self) -> dict[str, Any]:
+        schema_path = self.root / "schema" / "application-schema.json"
+        if not schema_path.exists():
+            return {}
+        return json.loads(schema_path.read_text(encoding="utf-8"))
+
+    def test_log(self) -> str:
+        log_path = self.root / "validation" / "test-evidence.log"
+        if not log_path.exists():
+            return ""
+        return log_path.read_text(encoding="utf-8")
+
+    def stage_map_list(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "workflow_stage": stage,
+                "portal_status": portal_status,
+                "candidate_state": cand_state,
+                "recruiter_state": rec_state,
+                "is_terminal": is_terminal,
+            }
+            for stage, (portal_status, cand_state, rec_state, is_terminal) in we.STAGE_STATE_MAP.items()
+        ]
+
     def transition_rules_list(self) -> list[dict[str, Any]]:
         return [
             {
@@ -126,7 +157,11 @@ class PortalHandler(BaseHTTPRequestHandler):
                     "records": SESSION.records,
                     "audit_log": SESSION.audit_log,
                     "transition_rules": SESSION.transition_rules_list(),
+                    "stage_map": SESSION.stage_map_list(),
                     "validation_results": SESSION.validation_results(),
+                    "data_dictionary": SESSION.data_dictionary(),
+                    "schema": SESSION.schema_doc(),
+                    "test_log": SESSION.test_log(),
                 },
             )
             return
