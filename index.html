@@ -26,6 +26,13 @@
       --rose-soft: rgba(225, 29, 72, 0.1);
       --shadow: 0 6px 20px rgba(15, 23, 42, 0.045);
       --radius: 16px;
+      --sp-1: 4px;
+      --sp-2: 8px;
+      --sp-3: 12px;
+      --sp-4: 16px;
+      --sp-5: 20px;
+      --sp-6: 24px;
+      --sp-8: 32px;
     }
 
     body.dark {
@@ -75,18 +82,23 @@
       height: 100vh;
       overflow-y: auto;
       z-index: 40;
+      padding-bottom: var(--sp-5);
       transition: width 0.2s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .sidebar.collapsed { width: 74px; }
     .sidebar.collapsed .hide-col { display: none; }
+    .sidebar.collapsed .brand-bar { padding: 0; justify-content: center; }
+    .sidebar.collapsed .nav-group { padding: var(--sp-3) var(--sp-3) var(--sp-1); }
+    .sidebar.collapsed .nav-btn { justify-content: center; padding: 10px 0; }
 
     .brand-bar {
-      height: 62px;
-      padding: 0 18px;
+      height: 64px;
+      padding: 0 var(--sp-5);
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: var(--sp-3);
       border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
     .brand-badge {
       width: 34px;
@@ -105,13 +117,13 @@
     .brand-sub { font-size: 0.69rem; color: var(--muted); }
 
     .lens-card {
-      margin: 14px 12px 10px;
-      padding: 12px;
+      margin: var(--sp-4) var(--sp-4) var(--sp-2);
+      padding: 14px;
       border-radius: 14px;
       background: var(--surface-alt);
       border: 1px solid var(--border);
     }
-    .lens-head { display: flex; align-items: center; gap: 10px; }
+    .lens-head { display: flex; align-items: center; gap: var(--sp-3); }
     .avatar {
       width: 36px;
       height: 36px;
@@ -126,8 +138,8 @@
     }
     .role-picker {
       width: 100%;
-      margin-top: 10px;
-      padding: 7px 10px;
+      margin-top: var(--sp-3);
+      padding: var(--sp-2) var(--sp-3);
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--surface);
@@ -139,11 +151,11 @@
     }
     .role-picker:focus { border-color: var(--indigo); }
     .scope-chip {
-      margin-top: 8px;
+      margin-top: var(--sp-2);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 5px 9px;
+      padding: 6px 10px;
       border-radius: 8px;
       font-size: 0.71rem;
       font-weight: 700;
@@ -152,23 +164,23 @@
     }
     .scope-chip.readonly { background: var(--rose-soft); color: var(--rose); }
 
-    .nav-group { padding: 10px 12px 2px; }
+    .nav-group { padding: var(--sp-3) var(--sp-4) var(--sp-1); }
     .nav-heading {
       font-size: 0.66rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--muted);
-      padding: 0 10px 6px;
+      padding: 0 10px var(--sp-2);
     }
     .nav-btn {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 9px;
-      padding: 9px 11px;
-      margin-bottom: 3px;
+      gap: 10px;
+      padding: 10px var(--sp-3);
+      margin-bottom: var(--sp-1);
       border-radius: 10px;
       border: 1px solid transparent;
       background: transparent;
@@ -203,19 +215,19 @@
     /* Main Column */
     .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .topbar {
-      height: 62px;
+      height: 64px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 0 22px;
+      padding: 0 var(--sp-6);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: var(--sp-4);
       position: sticky;
       top: 0;
       z-index: 30;
     }
-    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
     .hamburger {
       width: 36px;
       height: 36px;
@@ -234,7 +246,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
+      padding: 5px var(--sp-3);
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
@@ -249,13 +261,13 @@
       font-weight: 700;
       font-size: 0.73rem;
       cursor: pointer;
-      padding: 0 0 0 4px;
+      padding: 0 0 0 var(--sp-1);
     }
     @media (max-width: 680px) { .crumb { display: none; } }
 
     .ctrl-btn {
-      height: 34px;
-      padding: 0 12px;
+      height: 36px;
+      padding: 0 14px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
@@ -271,8 +283,8 @@
     .ctrl-btn:hover { border-color: var(--indigo); color: var(--indigo); }
     .ctrl-btn.active { background: var(--indigo-soft); border-color: var(--indigo); color: var(--indigo); }
     .primary-btn {
-      height: 34px;
-      padding: 0 14px;
+      height: 36px;
+      padding: 0 var(--sp-4);
       border-radius: 9px;
       border: none;
       background: linear-gradient(135deg, #4f46e5, #0d9488);
@@ -288,19 +300,19 @@
 
     /* Content & Cards */
     .workspace {
-      padding: 22px 24px 40px;
+      padding: var(--sp-6) var(--sp-6) var(--sp-8);
       max-width: 1380px;
       width: 100%;
       margin: 0 auto;
     }
-    .panel-view { display: none; gap: 18px; }
+    .panel-view { display: none; gap: var(--sp-5); }
     .panel-view.active { display: grid; }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px 20px;
+      padding: var(--sp-6);
       box-shadow: var(--shadow);
     }
     .card-top {
@@ -308,50 +320,52 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: var(--sp-3);
+      margin-bottom: var(--sp-4);
     }
     .card-title { margin: 0; font-size: 0.96rem; font-weight: 800; letter-spacing: -0.01em; }
     .sub-muted { font-size: 0.78rem; color: var(--muted); }
 
     /* KPI Ring Strip */
-    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-5); }
     @media (max-width: 820px) { .kpi-grid { grid-template-columns: 1fr; } }
     .kpi {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: var(--sp-4);
+      padding: var(--sp-5) var(--sp-6);
       cursor: pointer;
       transition: transform 0.14s ease, border-color 0.14s ease;
     }
     .kpi:hover { transform: translateY(-2px); border-color: var(--indigo); }
     .kpi-label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-    .kpi-value { font-size: 1.85rem; font-weight: 800; margin-top: 3px; letter-spacing: -0.03em; }
+    .kpi-value { font-size: 1.85rem; font-weight: 800; margin-top: var(--sp-1); letter-spacing: -0.03em; }
     .kpi-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
     .ring { width: 70px; height: 70px; position: relative; flex-shrink: 0; }
     .ring svg { width: 70px; height: 70px; transform: rotate(-90deg); }
     .ring-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.8rem; font-weight: 800; }
 
-    .grid-bento { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 18px; }
-    .grid-studio { display: grid; grid-template-columns: 1.24fr 0.76fr; gap: 18px; }
-    .grid-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-bento { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: var(--sp-5); }
+    .grid-studio { display: grid; grid-template-columns: 1.24fr 0.76fr; gap: var(--sp-5); }
+    .grid-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
     @media (max-width: 1000px) { .grid-bento, .grid-studio, .grid-two { grid-template-columns: 1fr; } }
 
-    .stacked { height: 10px; border-radius: 999px; overflow: hidden; display: flex; background: var(--surface-alt); margin: 8px 0 12px; }
+    .stacked { height: 10px; border-radius: 999px; overflow: hidden; display: flex; background: var(--surface-alt); margin: var(--sp-2) 0 var(--sp-4); }
     .row-line {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 9px 0;
+      gap: var(--sp-3);
+      padding: 11px 0;
       border-bottom: 1px solid var(--border);
       font-size: 0.83rem;
     }
-    .row-line:last-child { border-bottom: none; }
-    .pct-tag { padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .row-line:last-child { border-bottom: none; padding-bottom: 0; }
+    .pct-tag { padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
 
     /* Controls */
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: var(--sp-4); margin-bottom: var(--sp-4); }
     .field-lbl {
       display: block;
       font-size: 0.69rem;
@@ -359,11 +373,11 @@
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: var(--muted);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
     .input, .select {
       width: 100%;
-      padding: 8px 11px;
+      padding: 9px var(--sp-3);
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
@@ -379,8 +393,8 @@
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 14px;
+      padding: var(--sp-4);
+      margin-bottom: var(--sp-4);
       overflow-x: auto;
     }
     .wf-node { cursor: pointer; transition: filter 0.16s ease; }
@@ -392,16 +406,16 @@
     .edge-block { stroke: rgba(225, 29, 72, 0.65); stroke-dasharray: 3 4; }
     @keyframes edgeFlow { to { stroke-dashoffset: -20; } }
 
-    .dual { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .dual { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin-bottom: var(--sp-4); }
     @media (max-width: 620px) { .dual { grid-template-columns: 1fr; } }
     .mini-lens {
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px 13px;
+      padding: 14px var(--sp-4);
     }
     .banner {
-      padding: 11px 14px;
+      padding: var(--sp-3) var(--sp-4);
       border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
@@ -411,24 +425,25 @@
     .banner.deny { border-color: rgba(225, 29, 72, 0.45); background: var(--rose-soft); }
 
     .log-box {
-      max-height: 195px;
+      max-height: 210px;
       overflow-y: auto;
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: var(--sp-3) var(--sp-4);
       font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
       font-size: 0.74rem;
     }
-    .log-row { padding: 5px 0; border-bottom: 1px dashed var(--border); }
-    .log-row:last-child { border-bottom: none; }
+    .log-row { padding: 7px 0; border-bottom: 1px dashed var(--border); }
+    .log-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .log-row:first-child { padding-top: 0; }
 
     /* Pills & Tables */
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 2px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       font-size: 0.71rem;
       font-weight: 700;
@@ -442,28 +457,29 @@
     .pill.closed { color: var(--indigo); background: var(--indigo-soft); border-color: rgba(79,70,229,0.28); }
     .pill.lock { color: var(--rose); background: var(--rose-soft); border-color: rgba(225,29,72,0.28); }
 
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--surface-alt); }
+    th, td { text-align: left; padding: 13px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--surface-alt); padding: 12px 14px; }
+    tbody tr:last-child td { border-bottom: none; }
     tbody tr:hover td { background: var(--surface-alt); }
 
     /* Kanban */
-    .kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
     @media (max-width: 900px) { .kanban { grid-template-columns: 1fr; } }
     .lane {
       background: var(--surface-alt);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 12px;
+      padding: var(--sp-4);
     }
-    .lane-title { display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; font-weight: 800; margin-bottom: 10px; }
-    .lane-cards { display: grid; gap: 8px; max-height: 450px; overflow-y: auto; }
+    .lane-title { display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; font-weight: 800; margin-bottom: var(--sp-3); padding: 0 2px; }
+    .lane-cards { display: grid; gap: 10px; max-height: 450px; overflow-y: auto; padding-right: 2px; }
     .rec-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: 11px;
+      padding: var(--sp-3) 14px;
       cursor: pointer;
       transition: border-color 0.14s ease, transform 0.12s ease;
     }
@@ -475,7 +491,7 @@
       font-size: 0.81em;
       background: var(--surface-alt);
       border: 1px solid var(--border);
-      padding: 1px 5px;
+      padding: 2px 6px;
       border-radius: 5px;
     }
     .mono-av {
@@ -503,6 +519,13 @@
     @media (max-width: 860px) {
       .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); }
       .sidebar.mobile-open { transform: translateX(0); }
+    }
+    @media (max-width: 680px) {
+      .topbar { padding: 0 var(--sp-4); }
+      .workspace { padding: var(--sp-4) var(--sp-4) var(--sp-8); }
+      .card { padding: var(--sp-4); }
+      .kpi { padding: var(--sp-4); }
+      th, td { padding: 11px 12px; }
     }
   </style>
 </head>
@@ -586,9 +609,9 @@
               <div id="roleList"></div>
             </div>
 
-            <div style="display:grid; gap:18px;">
+            <div style="display:grid; gap:var(--sp-5); align-content:start;">
               <div class="card">
-                <div class="card-top" style="margin-bottom:4px;">
+                <div class="card-top" style="margin-bottom:var(--sp-2);">
                   <h2 class="card-title">Status &amp; Actionability Breakdown</h2>
                 </div>
                 <div class="stacked" id="stackedBar"></div>
@@ -673,7 +696,7 @@
 
               <div class="dual" id="dualLensBox"></div>
 
-              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:var(--sp-4);">
                 <button class="ctrl-btn" onclick="tryTransition('pending')">Move &rarr; Pending</button>
                 <button class="ctrl-btn" onclick="tryTransition('open')">Move &rarr; Open</button>
                 <button class="ctrl-btn" onclick="tryTransition('closed')">Move &rarr; Closed</button>
@@ -682,7 +705,7 @@
               <div class="banner" id="transitionBanner">Select an application and target status to verify transition permissions.</div>
             </div>
 
-            <div style="display:grid; gap:18px;">
+            <div style="display:grid; gap:var(--sp-5); align-content:start;">
               <div class="card">
                 <div class="card-top"><h2 class="card-title">Permission Matrix</h2></div>
                 <div class="table-wrap">
@@ -696,7 +719,7 @@
                     </tbody>
                   </table>
                 </div>
-                <div class="sub-muted" style="margin-top:10px;">
+                <div class="sub-muted" style="margin-top:var(--sp-3);">
                   Note: Application <code>role</code> (<code>owner</code>, <code>agent</code>, <code>requester</code>) is kept separate from <code>reviewer_role</code> (<code>recruiter</code>, <code>viewer</code>).
                 </div>
               </div>
@@ -717,7 +740,7 @@
                 <h2 class="card-title">Applications (24 Practice Records)</h2>
                 <div class="sub-muted">Click any record to inspect and test it in Candidate Workflow</div>
               </div>
-              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
                 <button class="ctrl-btn active" id="modeTableBtn" onclick="setExplorerMode('table')">Table</button>
                 <button class="ctrl-btn" id="modeKanbanBtn" onclick="setExplorerMode('kanban')">Board</button>
                 <input class="input" id="searchInput" type="text" placeholder="Search ID..." style="width:140px;" oninput="renderExplorer()" />
@@ -829,8 +852,8 @@
 
             <div class="card">
               <div class="card-top"><h2 class="card-title">Reproducibility &amp; CLI Commands</h2></div>
-              <div class="sub-muted" style="margin-bottom:8px;">Run from the repository root:</div>
-              <pre style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:0.78rem;overflow-x:auto;"># Start portal + live /api/transition
+              <div class="sub-muted" style="margin-bottom:var(--sp-3);">Run from the repository root:</div>
+              <pre style="margin:0;background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:0.78rem;line-height:1.65;overflow-x:auto;"># Start portal + live /api/transition
 py start_local.py
 
 # Regenerate outputs
