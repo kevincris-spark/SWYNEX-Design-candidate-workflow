@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SWYNEX · Recruitment Portal (Simulated)</title>
+  <title>SWYNEX · Candidate Workflow Portal</title>
   <style>
     :root {
       --bg: #f3f6fa;
@@ -62,9 +62,9 @@
 
     .shell { display: flex; min-height: 100vh; }
 
-    /* Collapsible Origin-Aware Sidebar */
+    /* Unique Origin-Aware Sidebar */
     .sidebar {
-      width: 262px;
+      width: 256px;
       flex-shrink: 0;
       background: var(--surface);
       border-right: 1px solid var(--border);
@@ -167,8 +167,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 9px;
-      padding: 10px 11px;
-      margin-bottom: 4px;
+      padding: 9px 11px;
+      margin-bottom: 3px;
       border-radius: 10px;
       border: 1px solid transparent;
       background: transparent;
@@ -196,10 +196,9 @@
       background: var(--surface-alt);
       border: 1px solid var(--border);
       color: var(--muted);
-      white-space: nowrap;
     }
+    .nav-count.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(217,119,6,0.28); }
     .nav-count.rose { background: var(--rose-soft); color: var(--rose); border-color: rgba(225,29,72,0.25); }
-    .nav-count.teal { background: var(--teal-soft); color: var(--teal); border-color: rgba(13,148,136,0.25); }
 
     /* Main Column */
     .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -271,6 +270,21 @@
     }
     .ctrl-btn:hover { border-color: var(--indigo); color: var(--indigo); }
     .ctrl-btn.active { background: var(--indigo-soft); border-color: var(--indigo); color: var(--indigo); }
+    .primary-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: none;
+      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .primary-btn:hover { filter: brightness(1.06); }
 
     /* Content & Cards */
     .workspace {
@@ -298,9 +312,9 @@
       margin-bottom: 14px;
     }
     .card-title { margin: 0; font-size: 0.96rem; font-weight: 800; letter-spacing: -0.01em; }
-    .sub-muted { font-size: 0.79rem; color: var(--muted); }
+    .sub-muted { font-size: 0.78rem; color: var(--muted); }
 
-    /* Grids */
+    /* KPI Ring Strip */
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
     @media (max-width: 820px) { .kpi-grid { grid-template-columns: 1fr; } }
     .kpi {
@@ -318,35 +332,12 @@
     .ring svg { width: 70px; height: 70px; transform: rotate(-90deg); }
     .ring-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.8rem; font-weight: 800; }
 
+    .grid-bento { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 18px; }
     .grid-studio { display: grid; grid-template-columns: 1.24fr 0.76fr; gap: 18px; }
-    .grid-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .grid-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-    @media (max-width: 1000px) { .grid-studio, .grid-two, .grid-three { grid-template-columns: 1fr; } }
+    .grid-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    @media (max-width: 1000px) { .grid-bento, .grid-studio, .grid-two { grid-template-columns: 1fr; } }
 
-    .decision-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
-      box-shadow: var(--shadow);
-      display: grid;
-      gap: 8px;
-      align-content: start;
-    }
-    .decision-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .decision-title { margin: 0; font-size: 0.92rem; font-weight: 800; }
-    .decision-body { margin: 0; font-size: 0.83rem; color: var(--text-soft); }
-
-    .source-card {
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px 15px;
-      display: grid;
-      gap: 4px;
-    }
-
-    .stacked { height: 11px; border-radius: 999px; overflow: hidden; display: flex; background: var(--surface-alt); margin: 8px 0 12px; }
+    .stacked { height: 10px; border-radius: 999px; overflow: hidden; display: flex; background: var(--surface-alt); margin: 8px 0 12px; }
     .row-line {
       display: flex;
       align-items: center;
@@ -420,7 +411,7 @@
     .banner.deny { border-color: rgba(225, 29, 72, 0.45); background: var(--rose-soft); }
 
     .log-box {
-      max-height: 175px;
+      max-height: 195px;
       overflow-y: auto;
       background: var(--surface-alt);
       border: 1px solid var(--border);
@@ -445,13 +436,11 @@
       background: var(--surface-alt);
       color: var(--muted);
       text-transform: capitalize;
-      white-space: nowrap;
     }
     .pill.open { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(5,150,105,0.3); }
     .pill.pending { color: var(--amber); background: var(--amber-soft); border-color: rgba(217,119,6,0.3); }
     .pill.closed { color: var(--indigo); background: var(--indigo-soft); border-color: rgba(79,70,229,0.28); }
     .pill.lock { color: var(--rose); background: var(--rose-soft); border-color: rgba(225,29,72,0.28); }
-    .pill.teal { color: var(--teal); background: var(--teal-soft); border-color: rgba(13,148,136,0.3); }
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
@@ -469,7 +458,7 @@
       padding: 12px;
     }
     .lane-title { display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; font-weight: 800; margin-bottom: 10px; }
-    .lane-cards { display: grid; gap: 8px; max-height: 440px; overflow-y: auto; }
+    .lane-cards { display: grid; gap: 8px; max-height: 450px; overflow-y: auto; }
     .rec-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -527,7 +516,7 @@
         <div class="brand-badge">SW</div>
         <div class="hide-col">
           <div class="brand-title">SWYNEX</div>
-          <div class="brand-sub">Recruitment portal (simulated)</div>
+          <div class="brand-sub">Workflow Studio</div>
         </div>
       </div>
 
@@ -563,23 +552,67 @@
               <line x1="4" y1="17" x2="20" y2="17"></line>
             </svg>
           </button>
-          <h1 class="page-heading" id="topHeading">Candidate Workflow</h1>
+          <h1 class="page-heading" id="topHeading">Overview</h1>
           <div class="crumb" id="originCrumb"></div>
         </div>
         <div class="topbar-right">
           <button class="ctrl-btn" id="themeToggle" onclick="toggleTheme()">Dark Mode</button>
+          <button class="primary-btn" onclick="goView('workflow')">Candidate Workflow</button>
         </div>
       </header>
 
       <div class="workspace">
-        <!-- 1. DESIGN CANDIDATE WORKFLOW -->
-        <section id="view-workflow" class="panel-view active">
+        <!-- 1. OVERVIEW -->
+        <section id="view-overview" class="panel-view active">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="grid-bento">
+            <div class="card">
+              <div class="card-top">
+                <div>
+                  <h2 class="card-title">Pipeline Volume by Submitted Date</h2>
+                  <div class="sub-muted">Grouped totals from <code>input/practice-data.csv</code></div>
+                </div>
+                <button class="ctrl-btn" onclick="goView('applications', 'all')">View List</button>
+              </div>
+              <div style="display:flex; gap:16px; font-size:0.75rem; color:var(--muted); font-weight:600; margin-bottom:6px;">
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--indigo);margin-right:6px;"></span>Total Records</span>
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--teal);margin-right:6px;"></span>Recruiter-Actionable</span>
+              </div>
+              <div id="barChartBox"></div>
+              <div style="margin-top:12px; padding-bottom:6px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; font-size:0.72rem; font-weight:700; color:var(--muted); text-transform:uppercase;">
+                <span>Application &amp; Reviewer Roles</span><span>Count</span>
+              </div>
+              <div id="roleList"></div>
+            </div>
+
+            <div style="display:grid; gap:18px;">
+              <div class="card">
+                <div class="card-top" style="margin-bottom:4px;">
+                  <h2 class="card-title">Status &amp; Actionability Breakdown</h2>
+                </div>
+                <div class="stacked" id="stackedBar"></div>
+                <div id="breakdownRows"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-top">
+                  <h2 class="card-title">Candidate &harr; Recruiter State Map</h2>
+                </div>
+                <div id="stateMapList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. CANDIDATE WORKFLOW STUDIO -->
+        <section id="view-workflow" class="panel-view">
           <div class="grid-studio">
             <div class="card">
               <div class="card-top">
                 <div>
-                  <h2 class="card-title">Candidate &amp; Recruiter Workflow</h2>
-                  <div class="sub-muted">Click a state node or button to test transition rules live via <code>/api/transition</code></div>
+                  <h2 class="card-title">Candidate &amp; Recruiter State Machine</h2>
+                  <div class="sub-muted">Click any node or button to test live rules via <code>/api/transition</code></div>
                 </div>
               </div>
 
@@ -649,22 +682,7 @@
               <div class="banner" id="transitionBanner">Select an application and target status to verify transition permissions.</div>
             </div>
 
-            <div style="display:grid; gap:18px; align-content:start;">
-              <div class="card">
-                <div class="card-top"><h2 class="card-title">Transition Rules</h2></div>
-                <div class="table-wrap">
-                  <table>
-                    <thead><tr><th>Current State</th><th>Next State</th><th>Permitted</th></tr></thead>
-                    <tbody>
-                      <tr><td><span class="pill pending">pending</span></td><td><span class="pill open">open</span></td><td style="color:var(--emerald);font-weight:700;">Recruiter</td></tr>
-                      <tr><td><span class="pill pending">pending</span></td><td><span class="pill closed">closed</span></td><td style="color:var(--emerald);font-weight:700;">Recruiter</td></tr>
-                      <tr><td><span class="pill open">open</span></td><td><span class="pill closed">closed</span></td><td style="color:var(--emerald);font-weight:700;">Recruiter</td></tr>
-                      <tr><td><span class="pill closed">closed</span></td><td>Any state</td><td style="color:var(--rose);font-weight:700;">Not permitted</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
+            <div style="display:grid; gap:18px;">
               <div class="card">
                 <div class="card-top"><h2 class="card-title">Permission Matrix</h2></div>
                 <div class="table-wrap">
@@ -673,10 +691,13 @@
                     <tbody>
                       <tr><td>View application</td><td style="color:var(--emerald);font-weight:700;">Yes</td><td style="color:var(--emerald);font-weight:700;">Yes</td></tr>
                       <tr><td>Review application</td><td style="color:var(--emerald);font-weight:700;">Yes</td><td style="color:var(--muted);">No</td></tr>
-                      <tr><td>Change status</td><td style="color:var(--emerald);font-weight:700;">Yes</td><td style="color:var(--muted);">No</td></tr>
+                      <tr><td>Change application status</td><td style="color:var(--emerald);font-weight:700;">Yes</td><td style="color:var(--muted);">No</td></tr>
                       <tr><td>Close application</td><td style="color:var(--emerald);font-weight:700;">Yes</td><td style="color:var(--muted);">No</td></tr>
                     </tbody>
                   </table>
+                </div>
+                <div class="sub-muted" style="margin-top:10px;">
+                  Note: Application <code>role</code> (<code>owner</code>, <code>agent</code>, <code>requester</code>) is kept separate from <code>reviewer_role</code> (<code>recruiter</code>, <code>viewer</code>).
                 </div>
               </div>
 
@@ -688,109 +709,12 @@
           </div>
         </section>
 
-        <!-- 2. RECORD ASSUMPTIONS & DECISIONS -->
-        <section id="view-assumptions" class="panel-view">
-          <div class="grid-two">
-            <article class="decision-card">
-              <div class="decision-head">
-                <h2 class="decision-title">1. Application Lifecycle States</h2>
-                <span class="pill teal">Supplied Fact</span>
-              </div>
-              <p class="decision-body">Only the three supplied status values are used: <code>pending</code> (awaiting review), <code>open</code> (active evaluation), and <code>closed</code> (terminal, processing complete). No extra statuses are introduced.</p>
-            </article>
-
-            <article class="decision-card">
-              <div class="decision-head">
-                <h2 class="decision-title">2. Transition Rules &amp; Terminal State</h2>
-                <span class="pill closed">Proposed Decision</span>
-              </div>
-              <p class="decision-body">Permitted transitions are <code>pending &rarr; open</code>, <code>pending &rarr; closed</code>, and <code>open &rarr; closed</code>. Backward moves (e.g., <code>open &rarr; pending</code>) and any move out of <code>closed</code> are blocked.</p>
-            </article>
-
-            <article class="decision-card">
-              <div class="decision-head">
-                <h2 class="decision-title">3. Role Separation</h2>
-                <span class="pill teal">Supplied Fact</span>
-              </div>
-              <p class="decision-body">Application <code>role</code> (<code>owner</code>, <code>agent</code>, <code>requester</code>) is strictly separate from <code>reviewer_role</code> (<code>recruiter</code>, <code>viewer</code>) and never confused with transition authority.</p>
-            </article>
-
-            <article class="decision-card">
-              <div class="decision-head">
-                <h2 class="decision-title">4. Reviewer Permissions</h2>
-                <span class="pill closed">Proposed Decision</span>
-              </div>
-              <p class="decision-body"><code>recruiter</code> can review and apply valid status transitions. <code>viewer</code> is strictly read-only with zero transition permissions; attempted mutations are rejected server-side with HTTP <code>403</code>.</p>
-            </article>
-
-            <article class="decision-card">
-              <div class="decision-head">
-                <h2 class="decision-title">5. Placeholder Date Preservation</h2>
-                <span class="pill teal">Supplied Fact</span>
-              </div>
-              <p class="decision-body">Although <code>data-dictionary.csv</code> lists <code>ISO date/time</code>, the supplied rows contain labels (<code>Submitted Date 1</code>&ndash;<code>5</code>). Values are preserved verbatim and never silently replaced with guessed dates.</p>
-            </article>
-
-            <article class="decision-card">
-              <div class="decision-head">
-                <h2 class="decision-title">6. Candidate-Facing Status View</h2>
-                <span class="pill closed">Proposed Decision</span>
-              </div>
-              <p class="decision-body">Because the supplied CSV contains no candidate accounts, emails, or PII, candidate visibility is modeled as a read-only lens showing the mapped status label without inventing personal details.</p>
-            </article>
-          </div>
-
-          <div class="card">
-            <div class="card-top"><h2 class="card-title">Known Limitations</h2></div>
-            <div class="row-line"><span><strong>No candidate identity / login</strong></span><span class="sub-muted">Ownership mapping is simulated; no account IDs exist in the supplied CSV.</span></div>
-            <div class="row-line"><span><strong>Non-ISO placeholder dates</strong></span><span class="sub-muted">Chronological sorting by real timestamps is not possible on <code>Submitted Date 1</code>&ndash;<code>5</code>.</span></div>
-            <div class="row-line"><span><strong>Simulated session updates</strong></span><span class="sub-muted">Transitions run against the live rule engine in memory without modifying the original CSV.</span></div>
-          </div>
-        </section>
-
-        <!-- 3. USE ONLY SUPPLIED OR LICENSED INPUTS -->
-        <section id="view-inputs" class="panel-view">
-          <div class="grid-three">
-            <div class="source-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <code>input/practice-data.csv</code>
-                <span class="pill open">Supplied</span>
-              </div>
-              <div class="sub-muted">24 fictional records, 5 fields preserved verbatim as text.</div>
-            </div>
-            <div class="source-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <code>input/data-dictionary.csv</code>
-                <span class="pill open">Supplied</span>
-              </div>
-              <div class="sub-muted">Field definitions, example values, and documented units.</div>
-            </div>
-            <div class="source-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <code>input/validation-template.csv</code>
-                <span class="pill open">Supplied</span>
-              </div>
-              <div class="sub-muted">Baseline test cases (T01&ndash;T03) extended with T04 checks.</div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-top">
-              <h2 class="card-title">Supplied Data Dictionary</h2>
-              <span class="pill closed">input/data-dictionary.csv</span>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Field</th><th>Example</th><th>Documented Meaning / Unit</th></tr></thead>
-                <tbody id="dictTableBody"></tbody>
-              </table>
-            </div>
-          </div>
-
+        <!-- 3. APPLICATIONS EXPLORER -->
+        <section id="view-applications" class="panel-view">
           <div class="card">
             <div class="card-top">
               <div>
-                <h2 class="card-title">Supplied Application Records (24 Rows)</h2>
+                <h2 class="card-title">Applications (24 Practice Records)</h2>
                 <div class="sub-muted">Click any record to inspect and test it in Candidate Workflow</div>
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
@@ -814,21 +738,63 @@
           </div>
         </section>
 
-        <!-- 4. DEMONSTRATE THE RESULT -->
-        <section id="view-result" class="panel-view">
-          <div class="kpi-grid" id="kpiGrid"></div>
+        <!-- 4. DATA SCHEMA -->
+        <section id="view-schema" class="panel-view">
+          <div class="card">
+            <div class="card-top">
+              <h2 class="card-title">Supplied Data Dictionary &amp; Fields</h2>
+              <span class="pill closed">input/data-dictionary.csv</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Field</th><th>Type</th><th>Example</th><th>Documented Unit / Notes</th></tr></thead>
+                <tbody id="dictTableBody"></tbody>
+              </table>
+            </div>
+          </div>
 
           <div class="card">
             <div class="card-top">
-              <div>
-                <h2 class="card-title">Live Workflow State Breakdown</h2>
-                <div class="sub-muted">Updates automatically when you test transitions in Candidate Workflow</div>
-              </div>
+              <h2 class="card-title">Entity-Relationship Diagram</h2>
+              <span class="sub-muted">Solid = Supplied CSV · Dashed = Proposed Extension</span>
             </div>
-            <div class="stacked" id="stackedBar"></div>
-            <div id="breakdownRows"></div>
-          </div>
+            <div class="stage-box" style="margin-bottom:0;">
+              <svg viewBox="0 0 860 220" style="width:100%; min-width:640px; height:auto; display:block;">
+                <line x1="255" y1="100" x2="325" y2="55" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />
+                <line x1="255" y1="115" x2="325" y2="160" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />
+                <line x1="560" y1="55" x2="625" y2="100" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />
+                <line x1="560" y1="160" x2="625" y2="115" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />
 
+                <rect x="15" y="20" width="240" height="175" rx="12" fill="rgba(13,148,136,0.09)" stroke="#0d9488" stroke-width="2" />
+                <text x="30" y="45" font-size="13" font-weight="800" fill="var(--text)">Application (Supplied CSV)</text>
+                <text x="30" y="69" font-size="11" font-family="monospace" fill="var(--text-soft)">PK application_id : TEXT</text>
+                <text x="30" y="91" font-size="11" font-family="monospace" fill="var(--text-soft)">   role : owner|agent|requester</text>
+                <text x="30" y="113" font-size="11" font-family="monospace" fill="var(--text-soft)">FK status : pending|open|closed</text>
+                <text x="30" y="135" font-size="11" font-family="monospace" fill="var(--text-soft)">   submitted_date : TEXT</text>
+                <text x="30" y="157" font-size="11" font-family="monospace" fill="var(--text-soft)">   reviewer_role : recruiter|viewer</text>
+                <text x="30" y="180" font-size="10" font-weight="700" fill="#0d9488">Preserved verbatim (24 rows)</text>
+
+                <rect x="325" y="16" width="235" height="80" rx="12" fill="var(--surface)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3" />
+                <text x="340" y="39" font-size="12" font-weight="700" fill="var(--text)">WorkflowState (Proposed)</text>
+                <text x="340" y="59" font-size="11" font-family="monospace" fill="var(--text-soft)">PK state_key : pending|open|closed</text>
+                <text x="340" y="77" font-size="11" font-family="monospace" fill="var(--text-soft)">   is_terminal : BOOLEAN</text>
+
+                <rect x="325" y="120" width="235" height="80" rx="12" fill="var(--surface)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3" />
+                <text x="340" y="143" font-size="12" font-weight="700" fill="var(--text)">TransitionRule (Proposed)</text>
+                <text x="340" y="163" font-size="11" font-family="monospace" fill="var(--text-soft)">FK from_state, to_state</text>
+                <text x="340" y="181" font-size="11" font-family="monospace" fill="var(--text-soft)">   allowed_reviewer : recruiter</text>
+
+                <rect x="625" y="62" width="220" height="90" rx="12" fill="var(--surface)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3" />
+                <text x="640" y="86" font-size="12" font-weight="700" fill="var(--text)">ValidationResult (Proposed)</text>
+                <text x="640" y="107" font-size="11" font-family="monospace" fill="var(--text-soft)">PK test_id : T01..T04</text>
+                <text x="640" y="127" font-size="11" font-family="monospace" fill="var(--text-soft)">   expected, observed, evidence</text>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. VALIDATION -->
+        <section id="view-validation" class="panel-view">
           <div class="card">
             <div class="card-top">
               <div>
@@ -842,6 +808,36 @@
                 <thead><tr><th>ID</th><th>Test Case</th><th>Expected</th><th>Observed</th><th>Evidence</th><th>Status</th></tr></thead>
                 <tbody id="valTableBody"></tbody>
               </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. DOCUMENTATION -->
+        <section id="view-docs" class="panel-view">
+          <div class="grid-two">
+            <div class="card">
+              <div class="card-top">
+                <h2 class="card-title">Assumptions &amp; Design Decisions</h2>
+                <button class="primary-btn" onclick="downloadReadme()">Download README.md</button>
+              </div>
+              <div class="row-line"><span><strong>Supplied inputs</strong></span><span class="sub-muted"><code>practice-data.csv</code> (24 rows, 5 fields)</span></div>
+              <div class="row-line"><span><strong>Placeholder dates</strong></span><span class="sub-muted">Preserved verbatim (never silently overwritten)</span></div>
+              <div class="row-line"><span><strong>Role separation</strong></span><span class="sub-muted"><code>role</code> vs. <code>reviewer_role</code> kept distinct</span></div>
+              <div class="row-line"><span><strong>Closed state</strong></span><span class="sub-muted">Strictly terminal and immutable</span></div>
+              <div class="row-line"><span><strong>Viewer role</strong></span><span class="sub-muted">Read-only (0 transition permissions)</span></div>
+            </div>
+
+            <div class="card">
+              <div class="card-top"><h2 class="card-title">Reproducibility &amp; CLI Commands</h2></div>
+              <div class="sub-muted" style="margin-bottom:8px;">Run from the repository root:</div>
+              <pre style="background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:0.78rem;overflow-x:auto;"># Start portal + live /api/transition
+py start_local.py
+
+# Regenerate outputs
+py src/workflow_engine.py --input input/practice-data.csv --output-dir output
+
+# Run validation unit tests
+py -m unittest -v tests/test_workflow.py</pre>
             </div>
           </div>
         </section>
@@ -859,21 +855,16 @@
       recruiter: { name: "Recruiter", desc: "Active Reviewer Role", initials: "RC", scope: "3 Transitions Permitted", ro: false },
       viewer: { name: "Viewer", desc: "Read-Only Observer", initials: "VW", scope: "Read-Only (0 Transitions)", ro: true },
     };
-    const VIEW_TITLES = {
-      workflow: "Candidate Workflow",
-      assumptions: "Assumptions & Decisions",
-      inputs: "Supplied Inputs",
-      result: "Demonstrate Result",
-    };
 
     let records = [];
     let dictionary = [];
     let validation = [];
+    let readmeText = "";
     let selectedId = "";
-    let activeView = "workflow";
+    let activeView = "overview";
     let activeRole = "recruiter";
     let explorerMode = "table";
-    let historyTrail = ["workflow"];
+    let historyTrail = ["overview"];
     let sessionLog = [];
 
     function parseCSV(text) {
@@ -949,9 +940,17 @@
       activeView = view;
       document.querySelectorAll(".panel-view").forEach(v => v.classList.remove("active"));
       document.getElementById("view-" + view).classList.add("active");
-      document.getElementById("topHeading").textContent = VIEW_TITLES[view] || view;
-      if (view === "inputs" && preset) {
-        document.getElementById("statusFilter").value = preset === "pending" || preset === "open" ? preset : "";
+      const titles = {
+        overview: "Overview",
+        workflow: "Candidate Workflow",
+        applications: "Applications",
+        schema: "Data Schema",
+        validation: "Validation",
+        docs: "Documentation",
+      };
+      document.getElementById("topHeading").textContent = titles[view] || view;
+      if (view === "applications" && preset) {
+        document.getElementById("statusFilter").value = preset === "pending" ? "pending" : "";
         document.getElementById("reviewerFilter").value = preset === "locked" ? "viewer" : "";
         renderExplorer();
       }
@@ -967,18 +966,20 @@
         activeView = prev;
         document.querySelectorAll(".panel-view").forEach(v => v.classList.remove("active"));
         document.getElementById("view-" + prev).classList.add("active");
-        document.getElementById("topHeading").textContent = VIEW_TITLES[prev] || prev;
+        const titles = { overview: "Overview", workflow: "Candidate Workflow", applications: "Applications", schema: "Data Schema", validation: "Validation", docs: "Documentation" };
+        document.getElementById("topHeading").textContent = titles[prev] || prev;
         renderSidebar();
         renderCrumb();
       }
     }
 
     function renderCrumb() {
+      const titles = { overview: "Overview", workflow: "Candidate Workflow", applications: "Applications", schema: "Data Schema", validation: "Validation", docs: "Documentation" };
       const hasPrev = historyTrail.length > 1;
       document.getElementById("originCrumb").innerHTML = `
         <span>Role: <strong>${activeRole}</strong></span>
         <span>&rsaquo;</span>
-        <strong>${VIEW_TITLES[activeView]}</strong>
+        <strong>${titles[activeView]}</strong>
         ${hasPrev ? `<button onclick="goBack()">&larr; Back</button>` : ""}
       `;
     }
@@ -988,25 +989,48 @@
     }
 
     function renderSidebar() {
-      const passed = validation.filter(v => (v.pass_fail || "").toUpperCase() === "PASS").length;
+      const pend = records.filter(r => r.status === "pending").length;
+      const locked = records.filter(needsRecruiter).length;
       document.getElementById("sidebarNav").innerHTML = `
         <div class="nav-group">
-          <div class="nav-heading hide-col">Project Scope</div>
-          <button class="nav-btn ${activeView === "workflow" ? "active" : ""}" onclick="goView('workflow')">
-            <span class="nav-btn-left">${icoSvg('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 8.5L15.5 15.5"/>')}<span class="hide-col">Candidate Workflow</span></span>
-            <span class="nav-count ${activeRole === "viewer" ? "rose" : "teal"} hide-col">${activeRole === "viewer" ? "Read-Only" : "Live"}</span>
-          </button>
-          <button class="nav-btn ${activeView === "assumptions" ? "active" : ""}" onclick="goView('assumptions')">
-            <span class="nav-btn-left">${icoSvg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>')}<span class="hide-col">Assumptions &amp; Decisions</span></span>
-            <span class="nav-count hide-col">6</span>
-          </button>
-          <button class="nav-btn ${activeView === "inputs" ? "active" : ""}" onclick="goView('inputs', 'all')">
-            <span class="nav-btn-left">${icoSvg('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>')}<span class="hide-col">Supplied Inputs</span></span>
+          <div class="nav-heading hide-col">Workspace</div>
+          <button class="nav-btn ${activeView === "overview" ? "active" : ""}" onclick="goView('overview')">
+            <span class="nav-btn-left">${icoSvg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}<span class="hide-col">Overview</span></span>
             <span class="nav-count hide-col">${records.length}</span>
           </button>
-          <button class="nav-btn ${activeView === "result" ? "active" : ""}" onclick="goView('result')">
-            <span class="nav-btn-left">${icoSvg('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<span class="hide-col">Demonstrate Result</span></span>
-            <span class="nav-count teal hide-col">${passed}/${validation.length}</span>
+          <button class="nav-btn ${activeView === "workflow" ? "active" : ""}" onclick="goView('workflow')">
+            <span class="nav-btn-left">${icoSvg('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 8.5L15.5 15.5"/>')}<span class="hide-col">Candidate Workflow</span></span>
+            <span class="nav-count ${activeRole === "viewer" ? "rose" : ""} hide-col">${activeRole === "viewer" ? "Read-Only" : "Live"}</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-heading hide-col">Applications</div>
+          <button class="nav-btn ${activeView === "applications" ? "active" : ""}" onclick="goView('applications', 'all')">
+            <span class="nav-btn-left">${icoSvg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>')}<span class="hide-col">All Records</span></span>
+            <span class="nav-count hide-col">${records.length}</span>
+          </button>
+          <button class="nav-btn" onclick="goView('applications', 'pending')">
+            <span class="nav-btn-left">${icoSvg('<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>')}<span class="hide-col">Pending Review</span></span>
+            <span class="nav-count amber hide-col">${pend}</span>
+          </button>
+          <button class="nav-btn" onclick="goView('applications', 'locked')">
+            <span class="nav-btn-left">${icoSvg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>')}<span class="hide-col">Needs Recruiter</span></span>
+            <span class="nav-count rose hide-col">${locked}</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-heading hide-col">Reference</div>
+          <button class="nav-btn ${activeView === "schema" ? "active" : ""}" onclick="goView('schema')">
+            <span class="nav-btn-left">${icoSvg('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>')}<span class="hide-col">Data Schema</span></span>
+          </button>
+          <button class="nav-btn ${activeView === "validation" ? "active" : ""}" onclick="goView('validation')">
+            <span class="nav-btn-left">${icoSvg('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<span class="hide-col">Validation</span></span>
+            <span class="nav-count hide-col">${validation.length}</span>
+          </button>
+          <button class="nav-btn ${activeView === "docs" ? "active" : ""}" onclick="goView('docs')">
+            <span class="nav-btn-left">${icoSvg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>')}<span class="hide-col">Documentation</span></span>
           </button>
         </div>
       `;
@@ -1018,7 +1042,7 @@
       return `<div class="ring"><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="${r}" fill="none" stroke="var(--border)" stroke-width="6.5"></circle><circle cx="35" cy="35" r="${r}" fill="none" stroke="${color}" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"></circle></svg><div class="ring-text">${pct}%</div></div>`;
     }
 
-    function renderResult() {
+    function renderOverview() {
       const total = records.length || 1;
       const openC = records.filter(r => r.status === "open").length;
       const pendC = records.filter(r => r.status === "pending").length;
@@ -1031,19 +1055,51 @@
       const lockedPct = Math.round((lockedC / total) * 100);
 
       document.getElementById("kpiGrid").innerHTML = `
-        <div class="card kpi" onclick="goView('inputs', 'all')">
+        <div class="card kpi" onclick="goView('applications', 'all')">
           <div><div class="kpi-label">Total Applications</div><div class="kpi-value">${records.length}</div><div class="kpi-sub">Supplied CSV records</div></div>
           ${ringSvg(100, "var(--indigo)")}
         </div>
-        <div class="card kpi" onclick="goView('inputs', 'open')">
+        <div class="card kpi" onclick="goView('applications')">
           <div><div class="kpi-label">Open Applications</div><div class="kpi-value">${openC}</div><div class="kpi-sub">Active processing</div></div>
           ${ringSvg(openPct, "var(--teal)")}
         </div>
-        <div class="card kpi" onclick="goView('inputs', 'pending')">
+        <div class="card kpi" onclick="goView('applications', 'pending')">
           <div><div class="kpi-label">Pending Review</div><div class="kpi-value">${pendC}</div><div class="kpi-sub">Awaiting initial review</div></div>
           ${ringSvg(pendPct, "var(--amber)")}
         </div>
       `;
+
+      const labels = ["Submitted Date 1", "Submitted Date 2", "Submitted Date 3", "Submitted Date 4", "Submitted Date 5"];
+      const bars = labels.map((lbl, i) => {
+        const sub = records.filter(r => r.submitted_date === lbl);
+        const act = sub.filter(r => r.status !== "closed" && r.reviewer_role === "recruiter");
+        return { label: `Date ${i + 1}`, total: sub.length, act: act.length };
+      });
+      const maxVal = Math.max(6, ...bars.map(b => b.total));
+
+      document.getElementById("barChartBox").innerHTML = `
+        <svg viewBox="0 0 430 175" style="width:100%; height:auto; display:block;">
+          ${[0, 2, 4, 6].map(tick => {
+            const y = 144 - (tick / maxVal) * 116;
+            return `<line x1="28" y1="${y}" x2="416" y2="${y}" stroke="var(--border)" stroke-width="1"/><text x="20" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${tick}</text>`;
+          }).join("")}
+          ${bars.map((b, i) => {
+            const x = 50 + i * 74;
+            const h1 = (b.total / maxVal) * 116;
+            const h2 = (b.act / maxVal) * 116;
+            return `<rect x="${x}" y="${144 - h1}" width="15" height="${h1}" rx="4" fill="var(--indigo)"></rect><rect x="${x + 19}" y="${144 - h2}" width="15" height="${h2}" rx="4" fill="var(--teal)"></rect><text x="${x + 17}" y="163" text-anchor="middle" font-size="10" fill="var(--muted)">${b.label}</text>`;
+          }).join("")}
+        </svg>
+      `;
+
+      const roles = [
+        { label: "Owner (application role)", count: records.filter(r => r.role === "owner").length },
+        { label: "Agent (application role)", count: records.filter(r => r.role === "agent").length },
+        { label: "Requester (application role)", count: records.filter(r => r.role === "requester").length },
+        { label: "Recruiter (reviewer_role)", count: records.filter(r => r.reviewer_role === "recruiter").length },
+        { label: "Viewer (reviewer_role)", count: records.filter(r => r.reviewer_role === "viewer").length },
+      ];
+      document.getElementById("roleList").innerHTML = roles.map(r => `<div class="row-line"><span>${r.label}</span><strong>${r.count}</strong></div>`).join("");
 
       document.getElementById("stackedBar").innerHTML = `
         <div style="width:${openPct}%;background:var(--teal);"></div>
@@ -1052,24 +1108,28 @@
         <div style="width:${closedPct}%;background:var(--indigo);"></div>
       `;
       const breakdown = [
-        { label: "Open / Active", count: openC, pct: openPct, color: "var(--teal)", bg: "var(--teal-soft)" },
-        { label: "Pending / Intake", count: pendC, pct: pendPct, color: "var(--amber)", bg: "var(--amber-soft)" },
-        { label: "Needs Recruiter (Viewer-Locked)", count: lockedC, pct: lockedPct, color: "var(--rose)", bg: "var(--rose-soft)" },
-        { label: "Closed / Terminal", count: closedC, pct: closedPct, color: "var(--indigo)", bg: "var(--indigo-soft)" },
+        { label: "Open / Active", pct: openPct, color: "var(--teal)", bg: "var(--teal-soft)" },
+        { label: "Pending / Intake", pct: pendPct, color: "var(--amber)", bg: "var(--amber-soft)" },
+        { label: "Needs Recruiter (Viewer-Locked)", pct: lockedPct, color: "var(--rose)", bg: "var(--rose-soft)" },
+        { label: "Closed / Terminal", pct: closedPct, color: "var(--indigo)", bg: "var(--indigo-soft)" },
       ];
       document.getElementById("breakdownRows").innerHTML = breakdown.map(b => `
         <div class="row-line">
           <span style="display:flex;align-items:center;gap:8px;font-weight:600;"><span style="width:9px;height:9px;border-radius:50%;background:${b.color};"></span>${b.label}</span>
-          <span style="display:flex;align-items:center;gap:8px;"><strong style="font-size:0.8rem;">${b.count}</strong><span class="pct-tag" style="color:${b.color};background:${b.bg};">${String(b.pct).padStart(2, "0")}%</span></span>
+          <span class="pct-tag" style="color:${b.color};background:${b.bg};">${String(b.pct).padStart(2, "0")}%</span>
         </div>
       `).join("");
 
-      const passed = validation.filter(v => (v.pass_fail || "").toUpperCase() === "PASS").length;
-      document.getElementById("valPill").textContent = `${passed} / ${validation.length} Passing`;
-      document.getElementById("valTableBody").innerHTML = validation.map(v => {
-        const st = (v.pass_fail || "PENDING").toUpperCase();
-        return `<tr><td><code>${v.test_id}</code></td><td>${v.test_case}</td><td>${v.expected}</td><td>${v.observed}</td><td><code>${v.evidence}</code></td><td><span class="pill ${st === "PASS" ? "open" : st === "FAIL" ? "lock" : "pending"}">${st}</span></td></tr>`;
-      }).join("");
+      document.getElementById("stateMapList").innerHTML = ["pending", "open", "closed"].map(k => `
+        <div class="row-line">
+          <div>
+            <span class="pill ${k}">${k}</span>
+            <div class="sub-muted" style="margin-top:4px;">Candidate: ${STATE_MAP[k].candidate}</div>
+            <div class="sub-muted">Recruiter: ${STATE_MAP[k].recruiter}</div>
+          </div>
+          <button class="ctrl-btn" style="height:28px;font-size:0.72rem;" onclick="goView('workflow')">Test</button>
+        </div>
+      `).join("");
     }
 
     function populatePickers() {
@@ -1169,12 +1229,12 @@
 
       if (res.allowed) {
         rec.status = targetStatus;
+        renderOverview();
         populatePickers();
         renderDualLens();
         renderStateMachine();
-        renderExplorer();
-        renderResult();
         renderSidebar();
+        renderExplorer();
       }
     }
 
@@ -1230,10 +1290,34 @@
       }
     }
 
-    function renderDictionary() {
+    function renderDictionaryAndValidation() {
+      const types = {
+        application_id: "TEXT (PK)",
+        role: "ENUM(owner, agent, requester)",
+        status: "ENUM(pending, open, closed)",
+        submitted_date: "TEXT / ISO date/time",
+        reviewer_role: "ENUM(recruiter, viewer)",
+      };
       document.getElementById("dictTableBody").innerHTML = dictionary.map(d =>
-        `<tr><td><code>${d.field}</code></td><td><code>${d.example}</code></td><td>${d.meaning_or_unit}</td></tr>`
+        `<tr><td><code>${d.field}</code></td><td><code>${types[d.field] || "TEXT"}</code></td><td><code>${d.example}</code></td><td>${d.meaning_or_unit}</td></tr>`
       ).join("");
+
+      const passed = validation.filter(v => (v.pass_fail || "").toUpperCase() === "PASS").length;
+      document.getElementById("valPill").textContent = `${passed} / ${validation.length} Passing`;
+      document.getElementById("valTableBody").innerHTML = validation.map(v => {
+        const st = (v.pass_fail || "PENDING").toUpperCase();
+        return `<tr><td><code>${v.test_id}</code></td><td>${v.test_case}</td><td>${v.expected}</td><td>${v.observed}</td><td><code>${v.evidence}</code></td><td><span class="pill ${st === "PASS" ? "open" : st === "FAIL" ? "lock" : "pending"}">${st}</span></td></tr>`;
+      }).join("");
+    }
+
+    function downloadReadme() {
+      const blob = new Blob([readmeText || "# SWYNEX Candidate Workflow"], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "README.md";
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     function toggleTheme() {
@@ -1247,23 +1331,25 @@
       document.body.classList.toggle("dark", isDark);
       document.getElementById("themeToggle").textContent = isDark ? "Light Mode" : "Dark Mode";
 
-      const [pCsv, dCsv, vCsv] = await Promise.all([
+      const [pCsv, dCsv, vCsv, md] = await Promise.all([
         fetch("/input/practice-data.csv").then(r => r.text()),
         fetch("/input/data-dictionary.csv").then(r => r.text()),
         fetch("/validation/validation-results.csv").then(r => r.text()),
+        fetch("/README.md").then(r => r.text()).catch(() => ""),
       ]);
       records = parseCSV(pCsv);
       dictionary = parseCSV(dCsv);
       validation = parseCSV(vCsv);
+      readmeText = md;
       if (records.length) selectedId = records[0].application_id;
 
       document.getElementById("lensRoleSelect").onchange = (e) => setRole(e.target.value);
+      renderOverview();
       populatePickers();
       renderDualLens();
       renderStateMachine();
-      renderDictionary();
       renderExplorer();
-      renderResult();
+      renderDictionaryAndValidation();
       setRole("recruiter");
     }
 
