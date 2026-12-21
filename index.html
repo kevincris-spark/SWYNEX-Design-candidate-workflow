@@ -6,25 +6,26 @@
   <title>SWYNEX · Candidate Workflow Portal</title>
   <style>
     :root {
-      --bg: #f3f6fa;
+      --bg: #f5f6f8;
       --surface: #ffffff;
-      --surface-alt: #f7f9fc;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --text: #0f172a;
-      --text-soft: #334155;
+      --surface-alt: #f8f9fb;
+      --border: #e3e7ee;
+      --border-strong: #cdd5e0;
+      --text: #1e293b;
+      --text-soft: #475569;
       --muted: #64748b;
-      --indigo: #4f46e5;
-      --indigo-soft: rgba(79, 70, 229, 0.1);
-      --teal: #0d9488;
-      --teal-soft: rgba(13, 148, 136, 0.11);
-      --emerald: #059669;
-      --emerald-soft: rgba(5, 150, 105, 0.11);
-      --amber: #d97706;
-      --amber-soft: rgba(217, 119, 6, 0.12);
-      --rose: #e11d48;
-      --rose-soft: rgba(225, 29, 72, 0.1);
-      --shadow: 0 6px 20px rgba(15, 23, 42, 0.045);
+      --accent-solid: #334e68;
+      --indigo: #334e68;
+      --indigo-soft: rgba(51, 78, 104, 0.09);
+      --teal: #3b7a78;
+      --teal-soft: rgba(59, 122, 120, 0.1);
+      --emerald: #3b7a57;
+      --emerald-soft: rgba(59, 122, 87, 0.1);
+      --amber: #a46a28;
+      --amber-soft: rgba(164, 106, 40, 0.1);
+      --rose: #9f4a53;
+      --rose-soft: rgba(159, 74, 83, 0.09);
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
       --radius: 16px;
       --sp-1: 4px;
       --sp-2: 8px;
@@ -36,25 +37,26 @@
     }
 
     body.dark {
-      --bg: #0a101d;
-      --surface: #111a2e;
-      --surface-alt: #18233c;
-      --border: #23304f;
-      --border-strong: #33456d;
-      --text: #f1f5f9;
-      --text-soft: #cbd5e1;
-      --muted: #94a3b8;
-      --indigo: #818cf8;
-      --indigo-soft: rgba(129, 140, 248, 0.16);
-      --teal: #2dd4bf;
-      --teal-soft: rgba(45, 212, 191, 0.14);
-      --emerald: #34d399;
-      --emerald-soft: rgba(52, 211, 153, 0.14);
-      --amber: #fbbf24;
-      --amber-soft: rgba(251, 191, 36, 0.14);
-      --rose: #fb7185;
-      --rose-soft: rgba(251, 113, 133, 0.14);
-      --shadow: 0 12px 32px rgba(2, 6, 23, 0.5);
+      --bg: #11161d;
+      --surface: #18202a;
+      --surface-alt: #1f2936;
+      --border: #2c3847;
+      --border-strong: #3d4c60;
+      --text: #e5eaf0;
+      --text-soft: #c0cad6;
+      --muted: #8b98a8;
+      --accent-solid: #3b556e;
+      --indigo: #94a8bd;
+      --indigo-soft: rgba(148, 168, 189, 0.14);
+      --teal: #7aa8a6;
+      --teal-soft: rgba(122, 168, 166, 0.14);
+      --emerald: #7dae90;
+      --emerald-soft: rgba(125, 174, 144, 0.14);
+      --amber: #c9a272;
+      --amber-soft: rgba(201, 162, 114, 0.14);
+      --rose: #c48288;
+      --rose-soft: rgba(196, 130, 136, 0.14);
+      --shadow: 0 6px 20px rgba(2, 6, 23, 0.35);
     }
 
     * { box-sizing: border-box; }
@@ -104,14 +106,14 @@
       width: 34px;
       height: 34px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #0d9488 0%, #4f46e5 100%);
+      background: var(--accent-solid);
       color: #fff;
       font-weight: 800;
       font-size: 0.85rem;
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
     }
     .brand-title { font-weight: 800; font-size: 0.96rem; letter-spacing: -0.02em; }
     .brand-sub { font-size: 0.69rem; color: var(--muted); }
@@ -128,7 +130,7 @@
       width: 36px;
       height: 36px;
       border-radius: 11px;
-      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      background: var(--accent-solid);
       color: #fff;
       font-size: 0.78rem;
       font-weight: 800;
@@ -195,7 +197,7 @@
     .nav-btn.active {
       background: var(--indigo-soft);
       color: var(--indigo);
-      border-color: rgba(79, 70, 229, 0.22);
+      border-color: rgba(51, 78, 104, 0.22);
       box-shadow: inset 3px 0 0 var(--indigo);
     }
     .nav-btn-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -209,8 +211,8 @@
       border: 1px solid var(--border);
       color: var(--muted);
     }
-    .nav-count.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(217,119,6,0.28); }
-    .nav-count.rose { background: var(--rose-soft); color: var(--rose); border-color: rgba(225,29,72,0.25); }
+    .nav-count.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(164, 106, 40, 0.24); }
+    .nav-count.rose { background: var(--rose-soft); color: var(--rose); border-color: rgba(159, 74, 83, 0.24); }
 
     /* Main Column */
     .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -287,7 +289,7 @@
       padding: 0 var(--sp-4);
       border-radius: 9px;
       border: none;
-      background: linear-gradient(135deg, #4f46e5, #0d9488);
+      background: var(--accent-solid);
       color: #fff;
       font-size: 0.78rem;
       font-weight: 700;
@@ -296,7 +298,7 @@
       align-items: center;
       gap: 6px;
     }
-    .primary-btn:hover { filter: brightness(1.06); }
+    .primary-btn:hover { opacity: 0.92; }
 
     /* Content & Cards */
     .workspace {
@@ -398,12 +400,12 @@
       overflow-x: auto;
     }
     .wf-node { cursor: pointer; transition: filter 0.16s ease; }
-    .wf-node.active { filter: drop-shadow(0 0 10px rgba(79, 70, 229, 0.35)); }
-    .edge { fill: none; stroke-width: 2.3; }
-    .edge-live { stroke: #0d9488; stroke-dasharray: 6 4; animation: edgeFlow 1.15s linear infinite; }
-    .edge-idle { stroke: #cbd5e1; }
-    body.dark .edge-idle { stroke: #3b4b6e; }
-    .edge-block { stroke: rgba(225, 29, 72, 0.65); stroke-dasharray: 3 4; }
+    .wf-node.active { filter: drop-shadow(0 2px 6px rgba(30, 41, 59, 0.16)); }
+    .edge { fill: none; stroke-width: 2; }
+    .edge-live { stroke: var(--teal); stroke-dasharray: 6 4; animation: edgeFlow 1.25s linear infinite; }
+    .edge-idle { stroke: var(--border-strong); }
+    body.dark .edge-idle { stroke: var(--border-strong); }
+    .edge-block { stroke: var(--rose); stroke-opacity: 0.7; stroke-dasharray: 3 4; }
     @keyframes edgeFlow { to { stroke-dashoffset: -20; } }
 
     .dual { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin-bottom: var(--sp-4); }
@@ -421,8 +423,8 @@
       background: var(--surface-alt);
       font-size: 0.83rem;
     }
-    .banner.allow { border-color: rgba(5, 150, 105, 0.45); background: var(--emerald-soft); }
-    .banner.deny { border-color: rgba(225, 29, 72, 0.45); background: var(--rose-soft); }
+    .banner.allow { border-color: rgba(59, 122, 87, 0.35); background: var(--emerald-soft); }
+    .banner.deny { border-color: rgba(159, 74, 83, 0.35); background: var(--rose-soft); }
 
     .log-box {
       max-height: 210px;
@@ -452,10 +454,10 @@
       color: var(--muted);
       text-transform: capitalize;
     }
-    .pill.open { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(5,150,105,0.3); }
-    .pill.pending { color: var(--amber); background: var(--amber-soft); border-color: rgba(217,119,6,0.3); }
-    .pill.closed { color: var(--indigo); background: var(--indigo-soft); border-color: rgba(79,70,229,0.28); }
-    .pill.lock { color: var(--rose); background: var(--rose-soft); border-color: rgba(225,29,72,0.28); }
+    .pill.open { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(59, 122, 87, 0.25); }
+    .pill.pending { color: var(--amber); background: var(--amber-soft); border-color: rgba(164, 106, 40, 0.25); }
+    .pill.closed { color: var(--indigo); background: var(--indigo-soft); border-color: rgba(51, 78, 104, 0.24); }
+    .pill.lock { color: var(--rose); background: var(--rose-soft); border-color: rgba(159, 74, 83, 0.25); }
 
     .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
@@ -656,9 +658,9 @@
               <div class="stage-box">
                 <svg viewBox="0 0 760 220" style="width:100%; min-width:560px; height:auto; display:block;">
                   <defs>
-                    <marker id="m-live" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488" /></marker>
-                    <marker id="m-idle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" /></marker>
-                    <marker id="m-block" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" /></marker>
+                    <marker id="m-live" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--teal)" /></marker>
+                    <marker id="m-idle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)" /></marker>
+                    <marker id="m-block" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--rose)" /></marker>
                   </defs>
 
                   <path id="e-pending-open" d="M 215 95 L 290 95" class="edge" />
@@ -672,22 +674,22 @@
                   <text x="380" y="20" text-anchor="middle" font-size="10" font-weight="700" fill="var(--rose)">Prohibited: Closed &rarr; Pending / Open</text>
 
                   <g class="wf-node" id="n-pending" onclick="tryTransition('pending')">
-                    <rect x="35" y="58" width="180" height="86" rx="14" fill="rgba(217,119,6,0.12)" stroke="#d97706" stroke-width="2" />
-                    <text x="125" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="#d97706">PENDING</text>
+                    <rect x="35" y="58" width="180" height="86" rx="14" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.8" />
+                    <text x="125" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="var(--amber)">PENDING</text>
                     <text x="125" y="106" text-anchor="middle" font-size="10.5" fill="var(--text)">Awaiting Review</text>
                     <text x="125" y="124" text-anchor="middle" font-size="10" fill="var(--muted)">Intake Queue</text>
                   </g>
 
                   <g class="wf-node" id="n-open" onclick="tryTransition('open')">
-                    <rect x="290" y="58" width="180" height="86" rx="14" fill="rgba(5,150,105,0.12)" stroke="#059669" stroke-width="2" />
-                    <text x="380" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="#059669">OPEN</text>
+                    <rect x="290" y="58" width="180" height="86" rx="14" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.8" />
+                    <text x="380" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="var(--emerald)">OPEN</text>
                     <text x="380" y="106" text-anchor="middle" font-size="10.5" fill="var(--text)">Active Evaluation</text>
                     <text x="380" y="124" text-anchor="middle" font-size="10" fill="var(--muted)">Active Processing</text>
                   </g>
 
                   <g class="wf-node" id="n-closed" onclick="tryTransition('closed')">
-                    <rect x="545" y="58" width="180" height="86" rx="14" fill="rgba(79,70,229,0.12)" stroke="#4f46e5" stroke-width="2" />
-                    <text x="635" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="#4f46e5">CLOSED</text>
+                    <rect x="545" y="58" width="180" height="86" rx="14" fill="var(--indigo-soft)" stroke="var(--indigo)" stroke-width="1.8" />
+                    <text x="635" y="86" text-anchor="middle" font-size="14" font-weight="800" fill="var(--indigo)">CLOSED</text>
                     <text x="635" y="106" text-anchor="middle" font-size="10.5" fill="var(--text)">Processing Complete</text>
                     <text x="635" y="124" text-anchor="middle" font-size="10" fill="var(--muted)">Terminal State</text>
                   </g>
@@ -783,31 +785,31 @@
             </div>
             <div class="stage-box" style="margin-bottom:0;">
               <svg viewBox="0 0 860 220" style="width:100%; min-width:640px; height:auto; display:block;">
-                <line x1="255" y1="100" x2="325" y2="55" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />
-                <line x1="255" y1="115" x2="325" y2="160" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />
-                <line x1="560" y1="55" x2="625" y2="100" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />
-                <line x1="560" y1="160" x2="625" y2="115" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" />
+                <line x1="255" y1="100" x2="325" y2="55" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" />
+                <line x1="255" y1="115" x2="325" y2="160" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" />
+                <line x1="560" y1="55" x2="625" y2="100" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" />
+                <line x1="560" y1="160" x2="625" y2="115" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" />
 
-                <rect x="15" y="20" width="240" height="175" rx="12" fill="rgba(13,148,136,0.09)" stroke="#0d9488" stroke-width="2" />
+                <rect x="15" y="20" width="240" height="175" rx="12" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.8" />
                 <text x="30" y="45" font-size="13" font-weight="800" fill="var(--text)">Application (Supplied CSV)</text>
                 <text x="30" y="69" font-size="11" font-family="monospace" fill="var(--text-soft)">PK application_id : TEXT</text>
                 <text x="30" y="91" font-size="11" font-family="monospace" fill="var(--text-soft)">   role : owner|agent|requester</text>
                 <text x="30" y="113" font-size="11" font-family="monospace" fill="var(--text-soft)">FK status : pending|open|closed</text>
                 <text x="30" y="135" font-size="11" font-family="monospace" fill="var(--text-soft)">   submitted_date : TEXT</text>
                 <text x="30" y="157" font-size="11" font-family="monospace" fill="var(--text-soft)">   reviewer_role : recruiter|viewer</text>
-                <text x="30" y="180" font-size="10" font-weight="700" fill="#0d9488">Preserved verbatim (24 rows)</text>
+                <text x="30" y="180" font-size="10" font-weight="700" fill="var(--teal)">Preserved verbatim (24 rows)</text>
 
-                <rect x="325" y="16" width="235" height="80" rx="12" fill="var(--surface)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3" />
+                <rect x="325" y="16" width="235" height="80" rx="12" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 3" />
                 <text x="340" y="39" font-size="12" font-weight="700" fill="var(--text)">WorkflowState (Proposed)</text>
                 <text x="340" y="59" font-size="11" font-family="monospace" fill="var(--text-soft)">PK state_key : pending|open|closed</text>
                 <text x="340" y="77" font-size="11" font-family="monospace" fill="var(--text-soft)">   is_terminal : BOOLEAN</text>
 
-                <rect x="325" y="120" width="235" height="80" rx="12" fill="var(--surface)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3" />
+                <rect x="325" y="120" width="235" height="80" rx="12" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 3" />
                 <text x="340" y="143" font-size="12" font-weight="700" fill="var(--text)">TransitionRule (Proposed)</text>
                 <text x="340" y="163" font-size="11" font-family="monospace" fill="var(--text-soft)">FK from_state, to_state</text>
                 <text x="340" y="181" font-size="11" font-family="monospace" fill="var(--text-soft)">   allowed_reviewer : recruiter</text>
 
-                <rect x="625" y="62" width="220" height="90" rx="12" fill="var(--surface)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 3" />
+                <rect x="625" y="62" width="220" height="90" rx="12" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="5 3" />
                 <text x="640" y="86" font-size="12" font-weight="700" fill="var(--text)">ValidationResult (Proposed)</text>
                 <text x="640" y="107" font-size="11" font-family="monospace" fill="var(--text-soft)">PK test_id : T01..T04</text>
                 <text x="640" y="127" font-size="11" font-family="monospace" fill="var(--text-soft)">   expected, observed, evidence</text>
