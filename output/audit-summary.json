@@ -1,29 +1,51 @@
-{
-  "dataset_label": "synthetic-practice-dataset",
-  "source_file": "input/practice-data.csv",
-  "total_records": 24,
-  "status_counts": {
-    "pending": 10,
-    "closed": 5,
-    "open": 9
-  },
-  "role_counts": {
-    "owner": 10,
-    "agent": 8,
-    "requester": 6
-  },
-  "reviewer_role_counts": {
-    "recruiter": 15,
-    "viewer": 9
-  },
-  "reviewer_can_transition_counts": {
-    "True": 12,
-    "False": 12
-  },
-  "date_format_status_counts": {
-    "PLACEHOLDER_SYNTHETIC": 24
-  },
-  "validation_status_counts": {
-    "WARN_NON_ISO_PLACEHOLDER": 24
-  }
+﻿{
+    "generated_at_utc":  "2026-12-21T17:10:36Z",
+    "source_file":  "data/original/practice-data.csv",
+    "total_records":  24,
+    "valid_strict_count":  0,
+    "valid_with_date_warning_count":  24,
+    "invalid_count":  0,
+    "requires_recruiter_assignment":  7,
+    "status_breakdown":  [
+                             {
+                                 "status":  "pending",
+                                 "count":  10
+                             },
+                             {
+                                 "status":  "closed",
+                                 "count":  5
+                             },
+                             {
+                                 "status":  "open",
+                                 "count":  9
+                             }
+                         ],
+    "candidate_state_breakdown":  [
+                                      {
+                                          "candidate_state":  "SUBMITTED_AWAITING_SCREENING",
+                                          "count":  10
+                                      },
+                                      {
+                                          "candidate_state":  "APPLICATION_CLOSED",
+                                          "count":  5
+                                      },
+                                      {
+                                          "candidate_state":  "UNDER_ACTIVE_EVALUATION",
+                                          "count":  9
+                                      }
+                                  ],
+    "recruiter_state_breakdown":  [
+                                      {
+                                          "recruiter_state":  "INTAKE_TRIAGE",
+                                          "count":  10
+                                      },
+                                      {
+                                          "recruiter_state":  "DECISION_ARCHIVED",
+                                          "count":  5
+                                      },
+                                      {
+                                          "recruiter_state":  "ACTIVE_PIPELINE",
+                                          "count":  9
+                                      }
+                                  ]
 }

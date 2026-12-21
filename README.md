@@ -1,84 +1,107 @@
-# SWYNEX – Recruitment Portal (Task 01: Design Candidate Workflow)
+# SWYNEX — Design Candidate Workflow (Task 01)
 
-**Scope:** Strictly **Task 01 (Design Candidate Workflow)** of the SWYNEX Full Stack Development Internship. Tasks 2, 3, and 4 (backend API integration, full recruiter portal, and deployment) are intentionally out of scope.  
-**Data Notice:** All records (`APPLICATION-0001`–`APPLICATION-0024`) and synthetic validation fixtures (`APPLICATION-9XXX`) are fictional practice data with zero PII or credentials.
-
----
-
-## 1. Repository Structure
-
-| Path | Purpose | Status |
-|---|---|---|
-| [`input/practice-data.csv`](input/practice-data.csv) | Original supplied practice dataset (24 records, 5 fields) | **Unmodified** |
-| [`input/practice-data.json`](input/practice-data.json) | Original supplied JSON representation | **Unmodified** |
-| [`input/data-dictionary.csv`](input/data-dictionary.csv) | Original supplied field definitions & units | **Unmodified** |
-| [`input/validation-template.csv`](input/validation-template.csv) | Original supplied validation template (`T01`–`T03`) | **Unmodified** |
-| [`work/working-copy.csv`](work/working-copy.csv) | Initial working copy created prior to processing | Working baseline |
-| [`work/initial-assumptions.md`](work/initial-assumptions.md) | Documented field inventory, units, and assumptions | Documentation |
-| [`workflow/candidate-recruiter-workflow.md`](workflow/candidate-recruiter-workflow.md) | Task 01 state definitions (`Pending → Open → Closed`) and permission matrix | **Deliverable: Workflow** |
-| [`schema/application-schema.json`](schema/application-schema.json) | JSON Schema (Draft 2020-12) for supplied fields & proposed extensions | **Deliverable: Schema** |
-| [`src/workflow_engine.py`](src/workflow_engine.py) | Python CLI workflow & validation engine | Reproducible CLI |
-| [`output/workflow-output.csv`](output/workflow-output.csv) | Processed working output CSV (24 records mapped) | **Deliverable: Output** |
-| [`output/workflow-output.json`](output/workflow-output.json) | Processed working output JSON | **Deliverable: Output** |
-| [`output/audit-summary.json`](output/audit-summary.json) | Aggregate counts across statuses, roles, and date checks | **Deliverable: Output** |
-| [`index.html`](index.html) | Task 01 React + Tailwind + Lucide frontend prototype (local CSV parsing, Light/Dark mode) | **Interactive UI** |
-| [`start_local.py`](start_local.py) | Local launcher with file health checks (auto-picks a free port) | Local launcher |
-| [`src/serve_task01.py`](src/serve_task01.py) | Minimal static HTTP server handler for local preview | Local preview server |
-| [`tests/test_workflow.py`](tests/test_workflow.py) | Automated validation tests (`T01`–`T04`) | Validation tests |
-| [`validation/validation-results.csv`](validation/validation-results.csv) | Recorded CLI validation results (`T01`–`T04`) | **Deliverable: Evidence** |
-| [`validation/test-evidence.log`](validation/test-evidence.log) | Executed `unittest` verification log | **Deliverable: Evidence** |
+> **Curriculum V2 / Task 01 — Full Stack Development Internship**  
+> Simulated recruitment portal workflow mapping **candidate** and **recruiter** states with **role-based transition permissions**, JSON schemas, original-to-output processing, and automated validation evidence.  
+> *All records and identifiers in this repository are fictional/synthetic practice inputs.*
 
 ---
 
-## 2. Workflow & Permission Rules (Proposed Task 01 Design)
+## 1. Repository Structure & Deliverables
 
-- **Supplied Statuses (`practice-data.csv`):** `Pending` (10), `Open` (9), `Closed` (5). No extra statuses are silently introduced.
-- **Permitted Transitions:**
-  - `Pending → Open` — **Recruiter**
-  - `Pending → Closed` — **Recruiter**
-  - `Open → Closed` — **Recruiter**
-  - `Closed → Any state` — **Not permitted** (`Closed` is terminal)
-- **Role Separation:**
-  - **`reviewer_role`** (`recruiter`, `viewer`) governs workflow permissions (`Recruiter`: View, Review, Change status, Close; `Viewer`: View only).
-  - **Application `role`** (`owner`, `agent`, `requester`) is preserved separately and not confused with reviewer permissions.
-- **No Silent Value Modification:** `submitted_date` placeholder strings (`Submitted Date 1`–`5`) are preserved verbatim and flagged `PLACEHOLDER_SYNTHETIC`.
+| Path | Purpose |
+| :--- | :--- |
+| [data/original/practice-data.csv](data/original/practice-data.csv) | Untouched original practice dataset (24 synthetic records, 5 fields) |
+| [data/original/data-dictionary.csv](data/original/data-dictionary.csv) | Original field definitions and expected units (`ISO date/time` for `submitted_date`) |
+| [data/original/mock-input.json](data/original/mock-input.json) | Untouched original JSON representation of the 24 practice records |
+| [data/original/validation-template.csv](data/original/validation-template.csv) | Original validation test template (`T01`–`T03`) |
+| [data/synthetic/synthetic-edge-cases.csv](data/synthetic/synthetic-edge-cases.csv) | Clearly labeled `[SYNTHETIC]` edge cases (normal ISO input, missing fields, constraint violations) |
+| [data/synthetic/synthetic-transition-tests.json](data/synthetic/synthetic-transition-tests.json) | Clearly labeled `[SYNTHETIC]` RBAC & state transition test cases |
+| [work/initial-assumptions.md](work/initial-assumptions.md) | Initial audit, field distributions, input assumptions, and planned changes recorded prior to transformation |
+| [schema/candidate-application.schema.json](schema/candidate-application.schema.json) | JSON Schema (Draft 2020-12) for input and enriched working output records |
+| [schema/workflow-permissions.schema.json](schema/workflow-permissions.schema.json) | JSON Schema for the workflow state machine and transition permission matrix |
+| [workflow/candidate-recruiter-workflow.json](workflow/candidate-recruiter-workflow.json) | Machine-readable candidate/recruiter state mapping and RBAC transition rules |
+| [workflow/WORKFLOW.md](workflow/WORKFLOW.md) | Visual Mermaid diagrams, transition permission matrix, and original-to-output flow |
+| [scripts/run-workflow.ps1](scripts/run-workflow.ps1) | Reproducible Windows PowerShell 5.1 workflow processor and automated test runner |
+| [scripts/serve-localhost.ps1](scripts/serve-localhost.ps1) | Localhost HTTP portal & REST API server (`http://localhost:8080/`) |
+| [web/index.html](web/index.html) | Interactive Candidate & Recruiter Workflow Portal UI |
+| [output/working-output.csv](output/working-output.csv) | Processed working output (CSV) preserving all 5 original fields + mapped states & permissions |
+| [output/working-output.json](output/working-output.json) | Processed working output (JSON) |
+| [output/audit-summary.json](output/audit-summary.json) | Aggregate counts and validation summary across the 24 practice records |
+| [validation/validation-results.csv](validation/validation-results.csv) | Recorded test results (`T01`–`T05`) with expected vs. observed outcomes |
+| [validation/test-evidence.log](validation/test-evidence.log) | Timestamped execution evidence log generated by `scripts/run-workflow.ps1` |
 
 ---
 
-## 3. How to Run Locally
+## 2. Tools & Reproducible Setup
+
+- **Runtime:** Built-in Windows PowerShell 5.1 (zero external packages or network access required)
+- **Specs & Modeling:** JSON Schema (Draft 2020-12), JSON state machine definition, Mermaid diagrams, CSV/JSON datasets
+
+### Reproduce Locally
+Run the workflow processor and validation suite from the repository root:
 
 ```powershell
-# 1. Recommended: verify all 5 local files and open the frontend on a free port
-py start_local.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-workflow.ps1
+```
 
-#    (check files only without opening a browser)
-py start_local.py --check
+This regenerates `output/working-output.csv`, `output/working-output.json`, `output/audit-summary.json`, `validation/validation-results.csv`, and `validation/test-evidence.log`.
 
-#    (or run on a fixed port: http://localhost:8000/)
-py src/serve_task01.py --port 8000
+### Run Localhost Web Portal
+Start the interactive portal and live RBAC transition API on `http://localhost:8080/`:
 
-# 2. Regenerate CLI workflow outputs
-py src/workflow_engine.py --input input/practice-data.csv --output-dir output
-
-# 3. Run automated validation tests
-py -m unittest -v tests/test_workflow.py
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\serve-localhost.ps1 -Port 8080
 ```
 
 ---
 
-## 4. Assumptions & Limitations
+## 3. Candidate & Recruiter State Mapping & Permissions
 
-- **Proposed Workflow Assumptions:** State descriptions (`Pending`, `Open`, `Closed`), transition rules, and `Recruiter`/`Viewer` permissions are proposed Task 01 definitions documented for simulation.
-- **Candidate Visibility:** Since `practice-data.csv` contains no candidate login accounts, candidate-facing visibility is modeled as read-only status tracking without inventing candidate credentials.
-- **Scope Boundary:** This deliverable implements Task 01 only (no Task 2 API, Task 3 recruiter dashboard, or Task 4 deployment).
+Each core input `status` maps simultaneously to a **Candidate Portal State** and a **Recruiter ATS State** (full diagram and rules in [workflow/WORKFLOW.md](workflow/WORKFLOW.md)):
+
+| Input `status` | Candidate State | Recruiter State | Practice Count |
+| :--- | :--- | :--- | :--- |
+| `pending` | `SUBMITTED_AWAITING_SCREENING` | `INTAKE_TRIAGE` | 10 |
+| `open` | `UNDER_ACTIVE_EVALUATION` | `ACTIVE_PIPELINE` | 9 |
+| `closed` | `APPLICATION_CLOSED` | `DECISION_ARCHIVED` | 5 |
+
+### Transition Permission Summary (`TR-01` – `TR-06`)
+- **`requester` (Candidate):** May submit (`null -> pending`) and withdraw (`pending -> closed`, `open -> closed`). Cannot self-approve (`pending -> open`).
+- **`agent` (Sourcer):** May submit (`null -> pending`) and withdraw before screening (`pending -> closed`). Cannot self-approve or close active evaluations.
+- **`recruiter` (Reviewer):** May advance (`pending -> open`), reject at triage (`pending -> closed`), place on hold (`open -> pending` with reason), and finalize (`open -> closed`).
+- **`owner` (Hiring Manager):** Full lifecycle control plus exceptional reopen (`closed -> open`) with a mandatory non-empty audit `reason`.
+- **`viewer` (Observer):** Strictly read-only — **0 state transitions permitted**.
+- **Prohibited globally:** `closed -> pending` is always denied.
 
 ---
 
-## 5. Submission Checklist Verification
+## 4. Original-to-Output Workflow & Changes Explained
 
-- [x] **Workflow and schema:** [`workflow/candidate-recruiter-workflow.md`](workflow/candidate-recruiter-workflow.md) and [`schema/application-schema.json`](schema/application-schema.json).
-- [x] **Working files open successfully; input and output files identifiable:** Separated under `input/`, `work/`, and `output/`.
-- [x] **README/report describes tools, steps, assumptions, and limitations:** Documented above and in [`work/initial-assumptions.md`](work/initial-assumptions.md).
-- [x] **Map candidate and recruiter states with transition permissions:** Demonstrated in specs, CLI engine, and interactive Task 01 UI (`index.html`).
-- [x] **At least three validation cases include expected, observed, and evidence:** Recorded in [`validation/validation-results.csv`](validation/validation-results.csv) and [`validation/test-evidence.log`](validation/test-evidence.log).
-- [x] **Submission hygiene:** Zero secrets, zero real PII, all sample data labeled synthetic.
+1. **Original Inputs Preserved:** `data/original/practice-data.csv` and `data/original/mock-input.json` are kept unmodified.
+2. **No Silent Replacement:** Every record is validated against [schema/candidate-application.schema.json](schema/candidate-application.schema.json). Missing fields remain blank and are flagged `INVALID`.
+3. **ISO Date Audit:** `data-dictionary.csv` defines `submitted_date` as `ISO date/time`, whereas all 24 supplied records use placeholder labels (`Submitted Date 1`..`Submitted Date 5`). Rather than fabricating timestamps, the processor preserves `submitted_date` verbatim, sets `submitted_date_is_iso = false`, and marks `VALID_WITH_DATE_FORMAT_WARNING`.
+4. **Actionability Detection:** 7 non-closed practice records are assigned `reviewer_role = viewer` and are flagged `requires_recruiter_assignment = true` because a `viewer` cannot progress them.
+
+---
+
+## 5. Assumptions & Limitations
+
+- **Assumptions:** Practice role labels (`requester`, `agent`, `owner`, `recruiter`, `viewer`) map to simulated portal personas as documented in [work/initial-assumptions.md](work/initial-assumptions.md); `application_id` is always preserved as text.
+- **Limitations:**
+  - Supplied practice dates are non-ISO placeholders (`Submitted Date 1`..`5`), preventing chronological SLA sorting until real ISO-8601 timestamps are provided.
+  - Because this is a design/workflow assignment without a live database, transitions are validated statelessly by the PowerShell engine rather than persisted to an RDBMS.
+  - The validation script targets Windows PowerShell 5.1+ (cross-platform execution requires PowerShell 7 `pwsh`).
+
+---
+
+## 6. Validation Results (`T01`–`T05`)
+
+All 5 validation cases executed via `scripts/run-workflow.ps1` passed (full details in [validation/validation-results.csv](validation/validation-results.csv) and [validation/test-evidence.log](validation/test-evidence.log)):
+
+| Test ID | Test Case | Result | Evidence |
+| :--- | :--- | :--- | :--- |
+| `T01` | Normal input (`SYNTH-0001` + 24 practice rows) | **PASS** | `output/working-output.csv`, `output/audit-summary.json` |
+| `T02` | Missing or empty input (`SYNTH-0002`, `SYNTH-0003`, empty batch) | **PASS** | `data/synthetic/synthetic-edge-cases.csv`, `validation/test-evidence.log` |
+| `T03` | Constraint violation (invalid status, reviewer_role, ID format) | **PASS** | `data/synthetic/synthetic-edge-cases.csv`, `validation/test-evidence.log` |
+| `T04` | Role transition permissions (`recruiter` allow vs `viewer`/`requester` deny) | **PASS** | `data/synthetic/synthetic-transition-tests.json`, `validation/test-evidence.log` |
+| `T05` | Prohibited `closed -> pending` & `owner` reopen audit-reason guard | **PASS** | `data/synthetic/synthetic-transition-tests.json`, `validation/test-evidence.log` |
