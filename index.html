@@ -6,26 +6,27 @@
   <title>SWYNEX · Candidate Workflow Portal</title>
   <style>
     :root {
-      --bg: #f3f6f9;
+      --bg: #f2f5f9;
       --surface: #ffffff;
-      --surface-alt: #f6f8fb;
-      --border: #dde4ed;
-      --border-strong: #c5d0de;
-      --text: #142133;
-      --text-soft: #3f5066;
-      --muted: #607188;
-      --accent-solid: #28597a;
-      --indigo: #2b5b84;
-      --indigo-soft: rgba(43, 91, 132, 0.11);
-      --teal: #19827e;
-      --teal-soft: rgba(25, 130, 126, 0.12);
-      --emerald: #1f8a5e;
-      --emerald-soft: rgba(31, 138, 94, 0.12);
-      --amber: #c2761d;
-      --amber-soft: rgba(194, 118, 29, 0.12);
-      --rose: #be4454;
-      --rose-soft: rgba(190, 68, 84, 0.11);
-      --shadow: 0 3px 12px rgba(20, 33, 51, 0.05);
+      --surface-alt: #f6f8fc;
+      --border: #dce3ee;
+      --border-strong: #c2cddc;
+      --text: #132033;
+      --text-soft: #3b4d63;
+      --muted: #5c6f86;
+      --accent-solid: #1f5ea8;
+      --accent-teal-solid: #0f827c;
+      --indigo: #1f5ea8;
+      --indigo-soft: rgba(31, 94, 168, 0.11);
+      --teal: #0f827c;
+      --teal-soft: rgba(15, 130, 124, 0.12);
+      --emerald: #198754;
+      --emerald-soft: rgba(25, 135, 84, 0.12);
+      --amber: #c9770e;
+      --amber-soft: rgba(201, 119, 14, 0.13);
+      --rose: #c43c50;
+      --rose-soft: rgba(196, 60, 80, 0.11);
+      --shadow: 0 3px 14px rgba(19, 32, 51, 0.055);
       --radius: 16px;
       --sp-1: 4px;
       --sp-2: 8px;
@@ -37,26 +38,27 @@
     }
 
     body.dark {
-      --bg: #0f151f;
-      --surface: #17202e;
-      --surface-alt: #1e293b;
-      --border: #2b3a4f;
-      --border-strong: #3b4f69;
-      --text: #ebf0f6;
-      --text-soft: #c5d1df;
-      --muted: #8ea0b5;
-      --accent-solid: #326890;
-      --indigo: #6fa4d4;
-      --indigo-soft: rgba(111, 164, 212, 0.16);
-      --teal: #54b5b0;
-      --teal-soft: rgba(84, 181, 176, 0.15);
-      --emerald: #58b98a;
-      --emerald-soft: rgba(88, 185, 138, 0.15);
-      --amber: #dfa155;
-      --amber-soft: rgba(223, 161, 85, 0.15);
-      --rose: #d97582;
-      --rose-soft: rgba(217, 117, 130, 0.15);
-      --shadow: 0 6px 20px rgba(2, 6, 23, 0.36);
+      --bg: #0e1522;
+      --surface: #162032;
+      --surface-alt: #1e2b42;
+      --border: #2b3c57;
+      --border-strong: #3b5173;
+      --text: #edf2f8;
+      --text-soft: #c7d3e3;
+      --muted: #90a3bc;
+      --accent-solid: #2b6cb0;
+      --accent-teal-solid: #1e8a83;
+      --indigo: #639ee6;
+      --indigo-soft: rgba(99, 158, 230, 0.17);
+      --teal: #3fb0a8;
+      --teal-soft: rgba(63, 176, 168, 0.16);
+      --emerald: #4bb37e;
+      --emerald-soft: rgba(75, 179, 126, 0.16);
+      --amber: #e09f3e;
+      --amber-soft: rgba(224, 159, 62, 0.16);
+      --rose: #d96678;
+      --rose-soft: rgba(217, 102, 120, 0.16);
+      --shadow: 0 6px 22px rgba(2, 6, 23, 0.38);
     }
 
     * { box-sizing: border-box; }
@@ -130,7 +132,7 @@
       width: 36px;
       height: 36px;
       border-radius: 11px;
-      background: var(--accent-solid);
+      background: var(--accent-teal-solid);
       color: #fff;
       font-size: 0.78rem;
       font-weight: 800;
@@ -197,7 +199,7 @@
     .nav-btn.active {
       background: var(--indigo-soft);
       color: var(--indigo);
-      border-color: rgba(43, 91, 132, 0.28);
+      border-color: rgba(31, 94, 168, 0.28);
       box-shadow: inset 3px 0 0 var(--indigo);
     }
     .nav-btn-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -211,8 +213,8 @@
       border: 1px solid var(--border);
       color: var(--muted);
     }
-    .nav-count.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(194, 118, 29, 0.28); }
-    .nav-count.rose { background: var(--rose-soft); color: var(--rose); border-color: rgba(190, 68, 84, 0.28); }
+    .nav-count.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(201, 119, 14, 0.3); }
+    .nav-count.rose { background: var(--rose-soft); color: var(--rose); border-color: rgba(196, 60, 80, 0.3); }
 
     /* Main Column */
     .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -423,8 +425,8 @@
       background: var(--surface-alt);
       font-size: 0.83rem;
     }
-    .banner.allow { border-color: rgba(31, 138, 94, 0.4); background: var(--emerald-soft); }
-    .banner.deny { border-color: rgba(190, 68, 84, 0.4); background: var(--rose-soft); }
+    .banner.allow { border-color: rgba(25, 135, 84, 0.42); background: var(--emerald-soft); }
+    .banner.deny { border-color: rgba(196, 60, 80, 0.42); background: var(--rose-soft); }
 
     .log-box {
       max-height: 210px;
@@ -454,10 +456,10 @@
       color: var(--muted);
       text-transform: capitalize;
     }
-    .pill.open { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(31, 138, 94, 0.3); }
-    .pill.pending { color: var(--amber); background: var(--amber-soft); border-color: rgba(194, 118, 29, 0.3); }
-    .pill.closed { color: var(--indigo); background: var(--indigo-soft); border-color: rgba(43, 91, 132, 0.28); }
-    .pill.lock { color: var(--rose); background: var(--rose-soft); border-color: rgba(190, 68, 84, 0.28); }
+    .pill.open { color: var(--emerald); background: var(--emerald-soft); border-color: rgba(25, 135, 84, 0.32); }
+    .pill.pending { color: var(--amber); background: var(--amber-soft); border-color: rgba(201, 119, 14, 0.32); }
+    .pill.closed { color: var(--indigo); background: var(--indigo-soft); border-color: rgba(31, 94, 168, 0.3); }
+    .pill.lock { color: var(--rose); background: var(--rose-soft); border-color: rgba(196, 60, 80, 0.3); }
 
     .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
