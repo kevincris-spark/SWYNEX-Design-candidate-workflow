@@ -571,6 +571,14 @@
       const [readmeText, setReadmeText] = useState('');
 
       const [selectedState, setSelectedState] = useState('pending');
+      const [demoAppId, setDemoAppId] = useState('APPLICATION-0001');
+
+      const inspectRecordInWorkflow = (record) => {
+        if (!record) return;
+        setDemoAppId(record.application_id);
+        setSelectedState((record.status || 'pending').toLowerCase());
+        setPage('workflow');
+      };
 
       useEffect(() => {
         document.documentElement.classList.toggle('dark', darkMode);
@@ -687,13 +695,19 @@
                   selectedState={selectedState}
                   setSelectedState={setSelectedState}
                   practiceRows={practiceRows}
+                  demoAppId={demoAppId}
+                  setDemoAppId={setDemoAppId}
                 />
               )}
               {page === 'permissions' && (
                 <PermissionsPage practiceRows={practiceRows} />
               )}
               {page === 'schema' && (
-                <DataSchemaPage practiceRows={practiceRows} dictionaryRows={dictionaryRows} />
+                <DataSchemaPage
+                  practiceRows={practiceRows}
+                  dictionaryRows={dictionaryRows}
+                  onInspectRecord={inspectRecordInWorkflow}
+                />
               )}
               {page === 'validation' && (
                 <ValidationPage
@@ -793,11 +807,16 @@
     }
 
     /* 2. CANDIDATE WORKFLOW PAGE (MAIN VISUAL FOCUS + INTERACTIVE DEMO + ASSUMPTIONS) */
-    function CandidateWorkflowPage({ selectedState, setSelectedState, practiceRows }) {
-      const [demoAppId, setDemoAppId] = useState('APPLICATION-0001');
+    function CandidateWorkflowPage({ selectedState, setSelectedState, practiceRows, demoAppId, setDemoAppId }) {
       const [demoRole, setDemoRole] = useState('Recruiter');
       const [demoTarget, setDemoTarget] = useState('Open');
       const [demoResult, setDemoResult] = useState(null);
+
+      const statusCounts = useMemo(() => ({
+        pending: practiceRows.filter(r => r.status === 'pending').length,
+        open: practiceRows.filter(r => r.status === 'open').length,
+        closed: practiceRows.filter(r => r.status === 'closed').length,
+      }), [practiceRows]);
 
       const stateObj = WORKFLOW_STATES[selectedState] || WORKFLOW_STATES.pending;
       const selectedRecord = useMemo(
@@ -817,15 +836,48 @@
         });
       };
 
+      const metaItems = [
+        { label: 'Source', value: 'practice-data.csv', icon: 'FileSpreadsheet' },
+        { label: 'Applications', value: `${practiceRows.length || 24} Records`, icon: 'Users' },
+        { label: 'Statuses', value: `${statusCounts.pending} · ${statusCounts.open} · ${statusCounts.closed}`, icon: 'GitBranch' },
+        { label: 'Date Field', value: 'Placeholder Text', icon: 'Calendar' },
+        { label: 'Reviewers', value: 'Recruiter · Viewer', icon: 'ShieldCheck' },
+      ];
+
       return (
         <div className="space-y-6">
-          <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Candidate Workflow
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Application lifecycle modeled from the supplied statuses (<code>Pending</code>, <code>Open</code>, <code>Closed</code>). Click a state node to inspect its definition and transition rules.
-            </p>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  Candidate Workflow
+                </h1>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200/80 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60 font-medium">
+                    <span className="w-1.5 h-1.5 rounded-full bg-teal-500" /> Active Model
+                  </span>
+                  <span>&bull;</span>
+                  <span>{practiceRows.length || 24} Applications</span>
+                  <span>&bull;</span>
+                  <span>Pending &rarr; Open &rarr; Closed</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Reference-inspired clean metadata strip */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800 overflow-hidden">
+              {metaItems.map(m => (
+                <div key={m.label} className="px-4 py-3">
+                  <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
+                    <Icon name={m.icon} className="w-3.5 h-3.5" />
+                    <span>{m.label}</span>
+                  </div>
+                  <div className="text-xs sm:text-[13px] font-semibold text-slate-800 dark:text-slate-100 mt-1 truncate">
+                    {m.value}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* Horizontal Connected Workflow Diagram */}
@@ -1154,11 +1206,21 @@
     }
 
     /* 4. DATA SCHEMA & INPUT DATA PAGE */
-    function DataSchemaPage({ practiceRows, dictionaryRows }) {
+    function DataSchemaPage({ practiceRows, dictionaryRows, onInspectRecord }) {
       const [search, setSearch] = useState('');
       const [statusFilter, setStatusFilter] = useState('');
       const [roleFilter, setRoleFilter] = useState('');
       const [reviewerFilter, setReviewerFilter] = useState('');
+      const [viewMode, setViewMode] = useState('list');
+      const [currentPage, setCurrentPage] = useState(1);
+      const pageSize = 8;
+
+      const stageCounts = useMemo(() => ({
+        all: practiceRows.length,
+        pending: practiceRows.filter(r => r.status === 'pending').length,
+        open: practiceRows.filter(r => r.status === 'open').length,
+        closed: practiceRows.filter(r => r.status === 'closed').length,
+      }), [practiceRows]);
 
       const filtered = useMemo(() => {
         const q = search.trim().toUpperCase();
@@ -1169,6 +1231,33 @@
           (!reviewerFilter || r.reviewer_role === reviewerFilter)
         );
       }, [practiceRows, search, statusFilter, roleFilter, reviewerFilter]);
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      const safePage = Math.min(currentPage, totalPages);
+      const pageStart = (safePage - 1) * pageSize;
+      const pagedRows = filtered.slice(pageStart, pageStart + pageSize);
+
+      const monogramFor = (role) => {
+        const map = {
+          owner: { code: 'OW', cls: 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/60' },
+          agent: { code: 'AG', cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60' },
+          requester: { code: 'RQ', cls: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60' },
+        };
+        return map[role] || map.owner;
+      };
+
+      const mappedPermissionLabel = (r) => (
+        r.status === 'closed'
+          ? 'Terminal'
+          : r.reviewer_role === 'recruiter'
+            ? (r.status === 'pending' ? 'Open / Closed' : 'Close only')
+            : 'Read-only'
+      );
+
+      const setStageTab = (val) => {
+        setStatusFilter(val);
+        setCurrentPage(1);
+      };
 
       const fieldSpecs = [
         { field: 'application_id', type: 'TEXT (PK)', origin: 'Supplied CSV', desc: 'Synthetic identifier (e.g. APPLICATION-0001); preserved as text.' },
@@ -1284,34 +1373,47 @@
               ))}
             </div>
 
-            {/* Compact Data Preview Table with Search & Filtering */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <div className="text-xs text-slate-500">
-                Showing <strong>{filtered.length}</strong> of {practiceRows.length} supplied records (values preserved verbatim)
+            {/* Reference-inspired Underline Stage Tabs + Search + List/Board Toggle */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-b border-slate-200/80 dark:border-slate-800">
+              <div className="flex items-center gap-5 overflow-x-auto">
+                {[
+                  { key: '', label: `All (${stageCounts.all})` },
+                  { key: 'pending', label: `Pending (${stageCounts.pending})` },
+                  { key: 'open', label: `Open (${stageCounts.open})` },
+                  { key: 'closed', label: `Closed (${stageCounts.closed})` },
+                ].map(tab => (
+                  <button
+                    key={tab.key || 'all'}
+                    type="button"
+                    onClick={() => setStageTab(tab.key)}
+                    className={`pb-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+                      statusFilter === tab.key
+                        ? 'border-teal-600 text-teal-700 dark:text-teal-300'
+                        : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
-              <div className="flex flex-wrap gap-2">
-                <input
-                  type="text"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Search application_id..."
-                  className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
-                />
-                <OriginSelect
-                  ariaLabel="Filter by Status"
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  options={[
-                    { value: '', label: 'All Status' },
-                    { value: 'pending', label: 'pending' },
-                    { value: 'open', label: 'open' },
-                    { value: 'closed', label: 'closed' },
-                  ]}
-                />
+
+              <div className="flex flex-wrap items-center gap-2 pb-2">
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                    <Icon name="Search" className="w-3.5 h-3.5" />
+                  </span>
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
+                    placeholder="Search application_id..."
+                    className="pl-8 pr-2.5 py-1.5 w-44 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/25 focus:border-teal-500"
+                  />
+                </div>
                 <OriginSelect
                   ariaLabel="Filter by Role"
                   value={roleFilter}
-                  onChange={setRoleFilter}
+                  onChange={(val) => { setRoleFilter(val); setCurrentPage(1); }}
                   options={[
                     { value: '', label: 'All Roles' },
                     { value: 'owner', label: 'owner' },
@@ -1322,48 +1424,200 @@
                 <OriginSelect
                   ariaLabel="Filter by Reviewer"
                   value={reviewerFilter}
-                  onChange={setReviewerFilter}
+                  onChange={(val) => { setReviewerFilter(val); setCurrentPage(1); }}
                   options={[
                     { value: '', label: 'All Reviewers' },
                     { value: 'recruiter', label: 'recruiter' },
                     { value: 'viewer', label: 'viewer' },
                   ]}
                 />
+                <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-50 dark:bg-slate-800" role="group" aria-label="View layout">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('list')}
+                    title="List view"
+                    className={`p-1.5 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm border border-teal-200/70 dark:border-teal-800' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+                  >
+                    <Icon name="List" className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('board')}
+                    title="Board view"
+                    className={`p-1.5 rounded-md transition-colors ${viewMode === 'board' ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm border border-teal-200/70 dark:border-teal-800' : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}
+                  >
+                    <Icon name="Columns3" className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="overflow-x-auto border border-slate-200/80 dark:border-slate-800 rounded-lg">
-              <table className="w-full text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500">
-                  <tr>
-                    <th className="px-3.5 py-2.5 text-left">application_id</th>
-                    <th className="px-3.5 py-2.5 text-left">role</th>
-                    <th className="px-3.5 py-2.5 text-left">status</th>
-                    <th className="px-3.5 py-2.5 text-left">submitted_date</th>
-                    <th className="px-3.5 py-2.5 text-left">reviewer_role</th>
-                    <th className="px-3.5 py-2.5 text-left">Mapped Permission</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filtered.map(r => (
-                    <tr key={r.application_id}>
-                      <td className="px-3.5 py-2 font-mono font-semibold">{r.application_id}</td>
-                      <td className="px-3.5 py-2">{r.role}</td>
-                      <td className="px-3.5 py-2"><StatusPill status={r.status} /></td>
-                      <td className="px-3.5 py-2 text-slate-600 dark:text-slate-300">{r.submitted_date}</td>
-                      <td className="px-3.5 py-2">{r.reviewer_role}</td>
-                      <td className="px-3.5 py-2 text-slate-500">
-                        {r.status === 'closed'
-                          ? 'Terminal (no transitions)'
-                          : r.reviewer_role === 'recruiter'
-                            ? (r.status === 'pending' ? 'Can move to Open or Closed' : 'Can move to Closed')
-                            : 'Read-only (Viewer)'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {viewMode === 'list' ? (
+              <div className="border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 text-slate-500">
+                      <tr>
+                        <th className="px-4 py-3 text-left font-medium">#NO</th>
+                        <th className="px-4 py-3 text-left font-medium">Application</th>
+                        <th className="px-4 py-3 text-left font-medium">Submitted Date</th>
+                        <th className="px-4 py-3 text-left font-medium">Current Stage</th>
+                        <th className="px-4 py-3 text-left font-medium">Reviewer</th>
+                        <th className="px-4 py-3 text-left font-medium">Tags</th>
+                        <th className="px-4 py-3 text-right font-medium"></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {pagedRows.map((r, idx) => {
+                        const mg = monogramFor(r.role);
+                        const rowNum = String(pageStart + idx + 1).padStart(2, '0');
+                        return (
+                          <tr key={r.application_id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
+                            <td className="px-4 py-3 text-slate-400 font-medium">#{rowNum}</td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2.5">
+                                <span className={`w-7 h-7 rounded-full border text-[10px] font-bold inline-flex items-center justify-center shrink-0 ${mg.cls}`}>
+                                  {mg.code}
+                                </span>
+                                <div>
+                                  <div className="font-mono font-semibold text-slate-900 dark:text-white">{r.application_id}</div>
+                                  <div className="text-[11px] text-slate-400">role: {r.role}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">{r.submitted_date}</td>
+                            <td className="px-4 py-3 whitespace-nowrap"><StatusPill status={r.status} /></td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
+                                <Icon name={r.reviewer_role === 'recruiter' ? 'ShieldCheck' : 'Eye'} className="w-3.5 h-3.5 text-slate-400" />
+                                {r.reviewer_role}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="inline-block px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+                                {mappedPermissionLabel(r)}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <OriginMenu
+                                align="end"
+                                minWidth={196}
+                                items={[
+                                  {
+                                    id: 'inspect',
+                                    label: 'Inspect in Workflow',
+                                    icon: 'GitBranch',
+                                    onSelect: () => onInspectRecord && onInspectRecord(r),
+                                  },
+                                ]}
+                                trigger={({ ref, onClick, open }) => (
+                                  <button
+                                    ref={ref}
+                                    type="button"
+                                    onClick={onClick}
+                                    aria-label={`Actions for ${r.application_id}`}
+                                    aria-haspopup="menu"
+                                    aria-expanded={open}
+                                    className={`p-1 rounded-md transition-colors ${open ? 'bg-slate-100 dark:bg-slate-800 text-teal-600' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                                  >
+                                    <Icon name="MoreVertical" className="w-4 h-4" />
+                                  </button>
+                                )}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {pagedRows.length === 0 && (
+                        <tr>
+                          <td colSpan="7" className="px-4 py-8 text-center text-slate-400">
+                            No matching records found.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Reference-inspired Pagination Footer */}
+                <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <span>
+                    Showing {filtered.length ? pageStart + 1 : 0}–{Math.min(pageStart + pageSize, filtered.length)} of {filtered.length} records
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
+                    >
+                      <Icon name="ArrowLeft" className="w-3 h-3" /> Previous
+                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setCurrentPage(p)}
+                        className={`w-7 h-7 rounded-md border font-medium ${
+                          p === safePage
+                            ? 'bg-teal-50 border-teal-300 text-teal-700 dark:bg-teal-950/60 dark:border-teal-700 dark:text-teal-300'
+                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
+                    >
+                      Next <Icon name="ArrowRight" className="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {(['pending', 'open', 'closed']).map(st => {
+                  const colRows = filtered.filter(r => r.status === st);
+                  return (
+                    <div key={st} className="bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 space-y-2">
+                      <div className="flex items-center justify-between px-1 pb-1">
+                        <StatusPill status={st} />
+                        <span className="text-xs font-medium text-slate-400">{colRows.length}</span>
+                      </div>
+                      {colRows.map(r => {
+                        const mg = monogramFor(r.role);
+                        return (
+                          <button
+                            key={r.application_id}
+                            type="button"
+                            onClick={() => onInspectRecord && onInspectRecord(r)}
+                            className="w-full text-left bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-teal-400 rounded-lg p-3 transition-colors"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className={`w-6 h-6 rounded-full border text-[9px] font-bold inline-flex items-center justify-center shrink-0 ${mg.cls}`}>
+                                {mg.code}
+                              </span>
+                              <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white">{r.application_id}</span>
+                            </div>
+                            <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                              <span>{r.submitted_date}</span>
+                              <span>{r.reviewer_role}</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                      {colRows.length === 0 && (
+                        <div className="text-xs text-slate-400 text-center py-6">No records</div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       );
