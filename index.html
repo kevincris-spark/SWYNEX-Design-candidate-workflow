@@ -562,7 +562,7 @@
     }
 
     function App() {
-      const [page, setPage] = useState('overview');
+      const [page, setPage] = useState('workflow');
       const [darkMode, setDarkMode] = useState(() => localStorage.getItem('swynex_t01_theme') === 'dark');
 
       const [practiceRows, setPracticeRows] = useState([]);
@@ -616,7 +616,6 @@
       }, []);
 
       const navItems = [
-        { id: 'overview', label: 'Overview', icon: 'LayoutGrid' },
         { id: 'workflow', label: 'Candidate Workflow', icon: 'GitBranch' },
         { id: 'permissions', label: 'Workflow Permissions', icon: 'ShieldCheck' },
         { id: 'schema', label: 'Data Schema', icon: 'Database' },
@@ -633,19 +632,6 @@
         active: page === item.id,
         onSelect: () => setPage(item.id),
       }));
-
-      const todayLabel = useMemo(() =>
-        new Date().toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-        []
-      );
-
-      const toggleFullscreen = () => {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen?.().catch(() => {});
-        } else {
-          document.exitFullscreen?.().catch(() => {});
-        }
-      };
 
       return (
         <div className="min-h-screen flex flex-col bg-[#f4f7fe] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -676,7 +662,7 @@
               />
               <button
                 type="button"
-                onClick={() => setPage('overview')}
+                onClick={() => setPage('workflow')}
                 className="flex items-center gap-2 text-xs sm:text-sm truncate"
               >
                 <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 text-white flex items-center justify-center font-display font-bold text-xs shrink-0 shadow-sm">
@@ -688,37 +674,18 @@
               <span className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 truncate">{currentNav.label}</span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="hidden md:inline text-xs text-slate-400 mr-2">{todayLabel}</span>
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                className="hidden sm:inline-flex p-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition-colors"
-                aria-label="Toggle fullscreen"
-                title="Toggle fullscreen"
-              >
-                <Icon name="Maximize2" className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setDarkMode(d => !d)}
-                className="inline-flex p-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition-colors"
-                aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-                title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              >
-                <Icon name={darkMode ? 'Sun' : 'Moon'} className="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setDarkMode(d => !d)}
+              className="inline-flex p-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition-colors"
+              aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              <Icon name={darkMode ? 'Sun' : 'Moon'} className="w-4 h-4" />
+            </button>
           </header>
 
           <main className="flex-1 p-5 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
-              {page === 'overview' && (
-                <OverviewPage
-                  practiceRows={practiceRows}
-                  onNavigate={setPage}
-                  onInspectRecord={inspectRecordInWorkflow}
-                />
-              )}
               {page === 'workflow' && (
                 <CandidateWorkflowPage
                   selectedState={selectedState}
@@ -750,336 +717,6 @@
                 <DocumentationPage readmeText={readmeText} practiceRows={practiceRows} validationRows={validationRows} />
               )}
           </main>
-        </div>
-      );
-    }
-
-    /* Circular Progress Ring (clean SVG matching dashboard reference) */
-    function RingProgress({ percent, color, size = 76, stroke = 7 }) {
-      const r = (size - stroke) / 2;
-      const circ = 2 * Math.PI * r;
-      const offset = circ - (Math.max(0, Math.min(100, percent)) / 100) * circ;
-      return (
-        <div className="relative inline-flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
-          <svg width={size} height={size} className="-rotate-90">
-            <circle
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              fill="none"
-              strokeWidth={stroke}
-              className="stroke-slate-100 dark:stroke-slate-800"
-            />
-            <circle
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              fill="none"
-              stroke={color}
-              strokeWidth={stroke}
-              strokeLinecap="round"
-              strokeDasharray={circ}
-              strokeDashoffset={offset}
-              style={{ transition: 'stroke-dashoffset 450ms cubic-bezier(0.22, 1, 0.36, 1)' }}
-            />
-          </svg>
-          <span className="absolute text-xs font-bold text-slate-700 dark:text-slate-200">{percent}%</span>
-        </div>
-      );
-    }
-
-    /* 1. OVERVIEW PAGE (Clean Dashboard Bento powered strictly by supplied CSV data) */
-    function OverviewPage({ practiceRows, onNavigate, onInspectRecord }) {
-      const total = practiceRows.length || 24;
-      const stats = useMemo(() => {
-        const pending = practiceRows.filter(r => r.status === 'pending').length;
-        const open = practiceRows.filter(r => r.status === 'open').length;
-        const closed = practiceRows.filter(r => r.status === 'closed').length;
-        const pct = (n) => (practiceRows.length ? Math.round((n / practiceRows.length) * 100) : 0);
-
-        const roleBreakdown = ['owner', 'agent', 'requester'].map(role => {
-          const subset = practiceRows.filter(r => r.role === role);
-          return {
-            role,
-            label: role.charAt(0).toUpperCase() + role.slice(1),
-            total: subset.length,
-            recruiter: subset.filter(r => r.reviewer_role === 'recruiter').length,
-            viewer: subset.filter(r => r.reviewer_role === 'viewer').length,
-          };
-        });
-        const maxBar = Math.max(1, ...roleBreakdown.flatMap(b => [b.recruiter, b.viewer]));
-
-        return { pending, open, closed, pct, roleBreakdown, maxBar };
-      }, [practiceRows]);
-
-      const ringCards = [
-        { label: 'Pending Applications', value: stats.pending, pct: stats.pct(stats.pending), color: '#7c3aed', sub: 'Awaiting review' },
-        { label: 'Open Applications', value: stats.open, pct: stats.pct(stats.open), color: '#16a34a', sub: 'Active processing' },
-        { label: 'Closed Applications', value: stats.closed, pct: stats.pct(stats.closed), color: '#f59e0b', sub: 'Terminal state' },
-      ];
-
-      const segments = [
-        { label: 'Pending', count: stats.pending, pct: stats.pct(stats.pending), dot: 'bg-violet-600', pill: 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300', bar: '#7c3aed' },
-        { label: 'Open', count: stats.open, pct: stats.pct(stats.open), dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300', bar: '#16a34a' },
-        { label: 'Closed', count: stats.closed, pct: stats.pct(stats.closed), dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300', bar: '#f59e0b' },
-      ];
-
-      const monogramFor = (role) => {
-        const map = {
-          owner: { code: 'OW', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300' },
-          agent: { code: 'AG', cls: 'bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300' },
-          requester: { code: 'RQ', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' },
-        };
-        return map[role] || map.owner;
-      };
-
-      const sections = [
-        { num: '01', title: 'Workflow Design', body: 'Define the candidate application lifecycle and its different states.', target: 'workflow' },
-        { num: '02', title: 'Assumptions & Decisions', body: 'Document workflow rules, transition conditions and permission decisions.', target: 'workflow' },
-        { num: '03', title: 'Input Management', body: 'Use the supplied practice data and data dictionary without unsupported data.', target: 'schema' },
-        { num: '04', title: 'Workflow Demonstration', body: 'Demonstrate how applications move between states under role permissions.', target: 'permissions' },
-      ];
-
-      return (
-        <div className="space-y-6">
-          {/* Clean Intro Header */}
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-white">
-                Recruitment Workflow Management
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-                Design, understand and manage the lifecycle of recruitment applications through structured workflow states and controlled transitions.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('workflow')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors"
-            >
-              Open Workflow <Icon name="ArrowRight" className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Row 1: 3 Circular Progress Ring Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {ringCards.map(card => (
-              <div
-                key={card.label}
-                className="bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-[0_2px_12px_rgba(15,23,42,0.04)] flex items-center justify-between gap-4"
-              >
-                <div>
-                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{card.label}</div>
-                  <div className="font-display text-3xl font-bold text-slate-900 dark:text-white mt-1 leading-none">
-                    {String(card.value).padStart(2, '0')}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-1.5">{card.sub}</div>
-                </div>
-                <RingProgress percent={card.pct} color={card.color} />
-              </div>
-            ))}
-          </div>
-
-          {/* Row 2: Grouped Bar Chart Card + Breakdown & Queue Stack */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Left: Role × Reviewer Distribution (Paired Bars) */}
-            <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display font-bold text-base text-slate-900 dark:text-white">Applications by Role &amp; Reviewer</h2>
-                  <div className="flex items-center gap-4 mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-violet-600 inline-block" /> Recruiter</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> Viewer</span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('schema')}
-                  className="px-3 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors"
-                >
-                  View List
-                </button>
-              </div>
-
-              {/* Clean Paired Vertical Bars (100% live CSV counts) */}
-              <div className="pt-2 pb-1 px-2 sm:px-6 border-b border-slate-100 dark:border-slate-800">
-                <div className="h-52 flex items-end justify-around gap-6">
-                  {stats.roleBreakdown.map(item => {
-                    const recH = Math.max(8, Math.round((item.recruiter / stats.maxBar) * 100));
-                    const viewH = Math.max(8, Math.round((item.viewer / stats.maxBar) * 100));
-                    return (
-                      <div key={item.role} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                        <div className="flex items-end gap-2 sm:gap-3 h-40 w-full justify-center">
-                          <div className="flex flex-col items-center justify-end h-full gap-1">
-                            <span className="text-[11px] font-semibold text-violet-600 dark:text-violet-400">{item.recruiter}</span>
-                            <div
-                              className="w-6 sm:w-8 rounded-t-lg bg-violet-600 transition-all duration-300"
-                              style={{ height: `${recH}%` }}
-                              title={`${item.label} - Recruiter: ${item.recruiter}`}
-                            />
-                          </div>
-                          <div className="flex flex-col items-center justify-end h-full gap-1">
-                            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">{item.viewer}</span>
-                            <div
-                              className="w-6 sm:w-8 rounded-t-lg bg-emerald-500 transition-all duration-300"
-                              style={{ height: `${viewH}%` }}
-                              title={`${item.label} - Viewer: ${item.viewer}`}
-                            />
-                          </div>
-                        </div>
-                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{item.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Clean Role Summary Rows */}
-              <div>
-                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-2 pb-2">
-                  <span>Application role</span>
-                  <span>Records</span>
-                </div>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {stats.roleBreakdown.map(item => (
-                    <div key={item.role} className="flex items-center justify-between px-2 py-2.5 text-sm">
-                      <span className="font-medium text-slate-700 dark:text-slate-200">{item.label}</span>
-                      <div className="flex items-center gap-3">
-                        <span className="font-bold text-slate-900 dark:text-white">{item.total}</span>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate('schema')}
-                          title={`View ${item.label} records`}
-                          className="p-1 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-950/50 dark:text-blue-400"
-                        >
-                          <Icon name="TrendingUp" className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Total Applications Segmented Card + Recent Queue */}
-            <div className="lg:col-span-5 space-y-5">
-              {/* Total Applications Segmented Card */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)] space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display font-bold text-base text-slate-900 dark:text-white">Total Applications</h2>
-                  <span className="text-xs font-semibold text-slate-500">{total} total</span>
-                </div>
-
-                {/* Multi-Segment Horizontal Pill Bar */}
-                <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-slate-800">
-                  {segments.map(s => (
-                    <div
-                      key={s.label}
-                      style={{ width: `${s.pct}%`, backgroundColor: s.bar }}
-                      className="h-full transition-all duration-300"
-                      title={`${s.label}: ${s.count} (${s.pct}%)`}
-                    />
-                  ))}
-                </div>
-
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {segments.map(s => (
-                    <div key={s.label} className="flex items-center justify-between py-2.5 text-xs sm:text-sm">
-                      <span className="inline-flex items-center gap-2.5 text-slate-700 dark:text-slate-200 font-medium">
-                        <span className={`w-2.5 h-2.5 rounded-full ${s.dot}`} />
-                        {s.label}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-slate-400">{s.count}</span>
-                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${s.pill}`}>{s.pct}%</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Supplied Applications Queue Card */}
-              <div className="bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-6 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="font-display font-bold text-base text-slate-900 dark:text-white">Applications</h2>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('schema')}
-                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-                  >
-                    View all
-                  </button>
-                </div>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {practiceRows.slice(0, 4).map(r => {
-                    const mg = monogramFor(r.role);
-                    return (
-                      <div key={r.application_id} className="flex items-center justify-between gap-3 py-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className={`w-9 h-9 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${mg.cls}`}>
-                            {mg.code}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="font-mono text-xs font-semibold text-slate-900 dark:text-white truncate">{r.application_id}</div>
-                            <div className="text-[11px] text-slate-400 truncate">
-                              role: {r.role} &bull; {r.reviewer_role}
-                            </div>
-                          </div>
-                        </div>
-                        <OriginMenu
-                          align="end"
-                          minWidth={190}
-                          items={[
-                            {
-                              id: 'inspect',
-                              label: 'Inspect in Workflow',
-                              icon: 'GitBranch',
-                              onSelect: () => onInspectRecord && onInspectRecord(r),
-                            },
-                            {
-                              id: 'permissions',
-                              label: 'View Permissions',
-                              icon: 'ShieldCheck',
-                              onSelect: () => onNavigate('permissions'),
-                            },
-                          ]}
-                          trigger={({ ref, onClick, open }) => (
-                            <button
-                              ref={ref}
-                              type="button"
-                              onClick={onClick}
-                              aria-label={`Options for ${r.application_id}`}
-                              aria-haspopup="menu"
-                              aria-expanded={open}
-                              className={`p-1.5 rounded-lg transition-colors ${open ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white' : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
-                            >
-                              <Icon name="MoreHorizontal" className="w-4 h-4" />
-                            </button>
-                          )}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Row 3: Four Concise Editorial Overview Links */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {sections.map(s => (
-              <button
-                key={s.num}
-                type="button"
-                onClick={() => onNavigate(s.target)}
-                className="text-left bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-5 shadow-[0_2px_12px_rgba(15,23,42,0.03)] hover:border-blue-400/70 transition-colors"
-              >
-                <div className="text-[11px] font-bold text-blue-600 dark:text-blue-400">{s.num}</div>
-                <div className="font-display font-semibold text-sm text-slate-900 dark:text-white mt-1">{s.title}</div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{s.body}</p>
-              </button>
-            ))}
-          </div>
         </div>
       );
     }
@@ -1118,7 +755,6 @@
         { label: 'Source', value: 'practice-data.csv', icon: 'FileSpreadsheet' },
         { label: 'Applications', value: `${practiceRows.length || 24} Records`, icon: 'Users' },
         { label: 'Statuses', value: `${statusCounts.pending} · ${statusCounts.open} · ${statusCounts.closed}`, icon: 'GitBranch' },
-        { label: 'Date Field', value: 'Placeholder Text', icon: 'Calendar' },
         { label: 'Reviewers', value: 'Recruiter · Viewer', icon: 'ShieldCheck' },
       ];
 
@@ -1131,10 +767,6 @@
                   Candidate Workflow
                 </h1>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200/80 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60 font-medium">
-                    <span className="w-1.5 h-1.5 rounded-full bg-teal-500" /> Active Model
-                  </span>
-                  <span>&bull;</span>
                   <span>{practiceRows.length || 24} Applications</span>
                   <span>&bull;</span>
                   <span>Pending &rarr; Open &rarr; Closed</span>
@@ -1142,8 +774,8 @@
               </div>
             </div>
 
-            {/* Reference-inspired clean metadata strip */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-sm grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            {/* Clean metadata strip */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800 overflow-hidden">
               {metaItems.map(m => (
                 <div key={m.label} className="px-4 py-3">
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-medium">
