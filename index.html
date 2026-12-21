@@ -28,13 +28,409 @@
   <style>
     body { font-family: 'Inter', system-ui, sans-serif; }
     .font-display { font-family: 'Manrope', 'Inter', sans-serif; }
+
+    /* Origin-aware menu & popover motion */
+    @keyframes originMenuEnter {
+      0% {
+        opacity: 0;
+        transform: translateY(var(--menu-slide-y, -4px)) scale(0.92);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes originMenuExit {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(var(--menu-slide-y, -4px)) scale(0.94);
+      }
+    }
+    .origin-menu-panel {
+      transform-origin: var(--origin-x, 50%) var(--origin-y, 0%);
+      will-change: transform, opacity;
+      animation: originMenuEnter 170ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .origin-menu-panel.closing {
+      animation: originMenuExit 120ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    .nav-active-pill {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+    }
+    .mobile-drawer {
+      transform-origin: left top;
+      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .origin-menu-panel,
+      .origin-menu-panel.closing {
+        animation-duration: 1ms !important;
+      }
+      .nav-active-pill,
+      .mobile-drawer {
+        transition-duration: 1ms !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect, useRef, useMemo } = React;
+    const { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } = React;
+    const { createPortal } = ReactDOM;
+
+    // Compute viewport-safe position + exact transform-origin pointing back at trigger center
+    function computeOriginPlacement(triggerEl, menuEl, align = 'auto', preferredSide = 'bottom', clickPoint = null) {
+      const pad = 8;
+      const gap = 6;
+      const tr = triggerEl.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const mw = menuEl.offsetWidth || 200;
+      const mh = menuEl.offsetHeight || 160;
+
+      const anchorX = clickPoint ? clickPoint.x : tr.left + tr.width / 2;
+      const anchorTop = clickPoint ? clickPoint.y : tr.top;
+      const anchorBottom = clickPoint ? clickPoint.y : tr.bottom;
+
+      const spaceBelow = vh - anchorBottom - pad;
+      const spaceAbove = anchorTop - pad;
+      const side = preferredSide === 'bottom'
+        ? (spaceBelow >= mh + gap || spaceBelow >= spaceAbove ? 'bottom' : 'top')
+        : (spaceAbove >= mh + gap || spaceAbove >= spaceBelow ? 'top' : 'bottom');
+
+      let top = side === 'bottom' ? anchorBottom + gap : anchorTop - mh - gap;
+      top = Math.max(pad, Math.min(top, vh - mh - pad));
+
+      let left;
+      if (clickPoint) {
+        left = clickPoint.x;
+      } else if (align === 'end') {
+        left = tr.right - mw;
+      } else if (align === 'start') {
+        left = tr.left;
+      } else {
+        // auto: prefer aligning left edge, flip to right edge if overflowing viewport
+        left = tr.left + mw <= vw - pad ? tr.left : tr.right - mw;
+      }
+      left = Math.max(pad, Math.min(left, vw - mw - pad));
+
+      const originX = Math.max(0, Math.min(mw, anchorX - left));
+      const originY = side === 'bottom' ? Math.max(0, anchorTop - top) : Math.min(mh, anchorBottom - top);
+      const slideY = side === 'bottom' ? '-5px' : '5px';
+
+      return { top, left, originX, originY, slideY, side };
+    }
+
+    // Reusable origin-aware popover menu (scales from the exact trigger origin)
+    function OriginMenu({ trigger, items, align = 'end', minWidth = 220, header = null }) {
+      const [open, setOpen] = useState(false);
+      const [mounted, setMounted] = useState(false);
+      const [closing, setClosing] = useState(false);
+      const [coords, setCoords] = useState({ top: 0, left: 0, originX: 110, originY: 0, slideY: '-5px' });
+      const triggerRef = useRef(null);
+      const panelRef = useRef(null);
+      const closeTimer = useRef(null);
+
+      const closeMenu = useCallback((returnFocus = false) => {
+        if (!mounted || closing) return;
+        setOpen(false);
+        setClosing(true);
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => {
+          setMounted(false);
+          setClosing(false);
+          if (returnFocus && triggerRef.current) triggerRef.current.focus();
+        }, 125);
+      }, [mounted, closing]);
+
+      const openMenu = useCallback(() => {
+        clearTimeout(closeTimer.current);
+        setClosing(false);
+        setMounted(true);
+        setOpen(true);
+      }, []);
+
+      const toggleMenu = useCallback(() => {
+        if (open) closeMenu(false);
+        else openMenu();
+      }, [open, openMenu, closeMenu]);
+
+      const updatePosition = useCallback(() => {
+        if (!triggerRef.current || !panelRef.current) return;
+        const pos = computeOriginPlacement(triggerRef.current, panelRef.current, align, 'bottom');
+        setCoords(pos);
+      }, [align]);
+
+      useLayoutEffect(() => {
+        if (mounted && !closing) updatePosition();
+      }, [mounted, closing, updatePosition]);
+
+      useEffect(() => {
+        if (!mounted) return;
+        const onPointerDown = (e) => {
+          if (
+            panelRef.current && !panelRef.current.contains(e.target) &&
+            triggerRef.current && !triggerRef.current.contains(e.target)
+          ) {
+            closeMenu(false);
+          }
+        };
+        const onKeyDown = (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeMenu(true);
+            return;
+          }
+          if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && panelRef.current) {
+            const buttons = Array.from(panelRef.current.querySelectorAll('[role="menuitem"]:not(:disabled)'));
+            if (!buttons.length) return;
+            e.preventDefault();
+            const idx = buttons.indexOf(document.activeElement);
+            const nextIdx = e.key === 'ArrowDown'
+              ? (idx + 1) % buttons.length
+              : (idx <= 0 ? buttons.length - 1 : idx - 1);
+            buttons[nextIdx].focus();
+          }
+        };
+        const onReposition = () => updatePosition();
+        document.addEventListener('pointerdown', onPointerDown);
+        document.addEventListener('keydown', onKeyDown);
+        window.addEventListener('resize', onReposition);
+        window.addEventListener('scroll', onReposition, true);
+        return () => {
+          document.removeEventListener('pointerdown', onPointerDown);
+          document.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('resize', onReposition);
+          window.removeEventListener('scroll', onReposition, true);
+        };
+      }, [mounted, closeMenu, updatePosition]);
+
+      useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+      return (
+        <>
+          {trigger({ ref: triggerRef, onClick: toggleMenu, open })}
+          {mounted && createPortal(
+            <div
+              ref={panelRef}
+              role="menu"
+              style={{
+                position: 'fixed',
+                top: `${coords.top}px`,
+                left: `${coords.left}px`,
+                minWidth: `${minWidth}px`,
+                zIndex: 80,
+                '--origin-x': `${coords.originX}px`,
+                '--origin-y': `${coords.originY}px`,
+                '--menu-slide-y': coords.slideY,
+              }}
+              className={`origin-menu-panel ${closing ? 'closing' : ''} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-lg py-1.5 backdrop-blur-sm`}
+            >
+              {header && (
+                <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 mb-1">
+                  {header}
+                </div>
+              )}
+              {items.map((item, idx) => {
+                if (item.type === 'separator') {
+                  return <div key={`sep-${idx}`} className="my-1 border-t border-slate-100 dark:border-slate-800" />;
+                }
+                if (item.type === 'label') {
+                  return (
+                    <div key={`lbl-${idx}`} className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      {item.label}
+                    </div>
+                  );
+                }
+                return (
+                  <button
+                    key={item.id || item.label}
+                    type="button"
+                    role="menuitem"
+                    disabled={item.disabled}
+                    onClick={() => {
+                      if (item.onSelect) item.onSelect();
+                      closeMenu(false);
+                    }}
+                    className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-3 transition-colors outline-none disabled:opacity-45 ${
+                      item.active
+                        ? 'text-teal-700 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/40 font-medium'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 focus:bg-slate-100 dark:focus:bg-slate-800'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      {item.icon && <Icon name={item.icon} className="w-3.5 h-3.5 opacity-80" />}
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.active && <Icon name="Check" className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />}
+                    {item.meta && !item.active && <span className="text-[10px] text-slate-400">{item.meta}</span>}
+                  </button>
+                );
+              })}
+            </div>,
+            document.body
+          )}
+        </>
+      );
+    }
+
+    // Origin-aware select dropdown (replaces native <select> with smooth origin-scaled menu)
+    function OriginSelect({ value, onChange, options, placeholder = 'Select...', className = '', ariaLabel = 'Select option' }) {
+      const [open, setOpen] = useState(false);
+      const [mounted, setMounted] = useState(false);
+      const [closing, setClosing] = useState(false);
+      const [coords, setCoords] = useState({ top: 0, left: 0, width: 160, originX: 80, originY: 0, slideY: '-5px' });
+      const triggerRef = useRef(null);
+      const panelRef = useRef(null);
+      const closeTimer = useRef(null);
+
+      const normalized = useMemo(() =>
+        options.map(opt => (typeof opt === 'string' ? { value: opt, label: opt } : opt)),
+        [options]
+      );
+      const current = normalized.find(o => o.value === value);
+
+      const close = useCallback((returnFocus = false) => {
+        if (!mounted || closing) return;
+        setOpen(false);
+        setClosing(true);
+        clearTimeout(closeTimer.current);
+        closeTimer.current = setTimeout(() => {
+          setMounted(false);
+          setClosing(false);
+          if (returnFocus && triggerRef.current) triggerRef.current.focus();
+        }, 125);
+      }, [mounted, closing]);
+
+      const openMenu = useCallback(() => {
+        clearTimeout(closeTimer.current);
+        setClosing(false);
+        setMounted(true);
+        setOpen(true);
+      }, []);
+
+      const updatePosition = useCallback(() => {
+        if (!triggerRef.current || !panelRef.current) return;
+        const tr = triggerRef.current.getBoundingClientRect();
+        const pos = computeOriginPlacement(triggerRef.current, panelRef.current, 'start', 'bottom');
+        setCoords({ ...pos, width: Math.max(tr.width, 132) });
+      }, []);
+
+      useLayoutEffect(() => {
+        if (mounted && !closing) updatePosition();
+      }, [mounted, closing, updatePosition]);
+
+      useEffect(() => {
+        if (!mounted) return;
+        const onPointerDown = (e) => {
+          if (
+            panelRef.current && !panelRef.current.contains(e.target) &&
+            triggerRef.current && !triggerRef.current.contains(e.target)
+          ) {
+            close(false);
+          }
+        };
+        const onKeyDown = (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            close(true);
+            return;
+          }
+          if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && panelRef.current) {
+            const buttons = Array.from(panelRef.current.querySelectorAll('[role="option"]'));
+            if (!buttons.length) return;
+            e.preventDefault();
+            const idx = buttons.indexOf(document.activeElement);
+            const nextIdx = e.key === 'ArrowDown'
+              ? (idx + 1) % buttons.length
+              : (idx <= 0 ? buttons.length - 1 : idx - 1);
+            buttons[nextIdx].focus();
+          }
+        };
+        const onReposition = () => updatePosition();
+        document.addEventListener('pointerdown', onPointerDown);
+        document.addEventListener('keydown', onKeyDown);
+        window.addEventListener('resize', onReposition);
+        window.addEventListener('scroll', onReposition, true);
+        return () => {
+          document.removeEventListener('pointerdown', onPointerDown);
+          document.removeEventListener('keydown', onKeyDown);
+          window.removeEventListener('resize', onReposition);
+          window.removeEventListener('scroll', onReposition, true);
+        };
+      }, [mounted, close, updatePosition]);
+
+      useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+      return (
+        <>
+          <button
+            ref={triggerRef}
+            type="button"
+            aria-label={ariaLabel}
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            onClick={() => (open ? close(false) : openMenu())}
+            className={`inline-flex items-center justify-between gap-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-800/90 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-500/25 focus:border-teal-500 transition-colors ${className || 'px-2.5 py-1.5'}`}
+          >
+            <span className={`truncate ${current ? 'text-slate-800 dark:text-slate-100' : 'text-slate-400'}`}>
+              {current ? current.label : placeholder}
+            </span>
+            <Icon name="ChevronDown" className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${open ? 'rotate-180 text-teal-600 dark:text-teal-400' : ''}`} />
+          </button>
+          {mounted && createPortal(
+            <div
+              ref={panelRef}
+              role="listbox"
+              style={{
+                position: 'fixed',
+                top: `${coords.top}px`,
+                left: `${coords.left}px`,
+                minWidth: `${coords.width}px`,
+                maxHeight: '240px',
+                overflowY: 'auto',
+                zIndex: 80,
+                '--origin-x': `${coords.originX}px`,
+                '--origin-y': `${coords.originY}px`,
+                '--menu-slide-y': coords.slideY,
+              }}
+              className={`origin-menu-panel ${closing ? 'closing' : ''} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-lg py-1`}
+            >
+              {normalized.map(opt => {
+                const selected = opt.value === value;
+                return (
+                  <button
+                    key={String(opt.value)}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => {
+                      onChange(opt.value);
+                      close(true);
+                    }}
+                    className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors outline-none ${
+                      selected
+                        ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300 font-medium'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 focus:bg-slate-100 dark:focus:bg-slate-800'
+                    }`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {selected && <Icon name="Check" className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />}
+                  </button>
+                );
+              })}
+            </div>,
+            document.body
+          )}
+        </>
+      );
+    }
 
     // Minimal Lucide SVG wrapper
     function Icon({ name, className = "w-4 h-4", strokeWidth = 1.75 }) {
@@ -233,6 +629,49 @@
       ];
 
       const currentNav = navItems.find(n => n.id === page) || navItems[0];
+      const navItemRefs = useRef({});
+      const [pillStyle, setPillStyle] = useState({ top: 0, height: 36, opacity: 0 });
+
+      useLayoutEffect(() => {
+        const el = navItemRefs.current[page];
+        if (el) {
+          setPillStyle({ top: el.offsetTop, height: el.offsetHeight, opacity: 1 });
+        }
+      }, [page]);
+
+      const downloadReadmeQuick = () => {
+        const blob = new Blob([readmeText || '# SWYNEX Recruitment Workflow Documentation'], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'README.md';
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const quickMenuItems = [
+        { type: 'label', label: 'Navigate' },
+        ...navItems.map(item => ({
+          id: item.id,
+          label: item.label,
+          icon: item.icon,
+          active: page === item.id,
+          onSelect: () => setPage(item.id),
+        })),
+        { type: 'separator' },
+        {
+          id: 'toggle-theme',
+          label: darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+          icon: darkMode ? 'Sun' : 'Moon',
+          onSelect: () => setDarkMode(d => !d),
+        },
+        {
+          id: 'download-readme',
+          label: 'Download README.md',
+          icon: 'Download',
+          onSelect: downloadReadmeQuick,
+        },
+      ];
 
       return (
         <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -240,9 +679,9 @@
             <div className="fixed inset-0 bg-slate-900/35 z-40 lg:hidden" onClick={() => setMobileNavOpen(false)} />
           )}
 
-          {/* Compact Sidebar */}
-          <aside className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-60 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col justify-between transition-transform duration-200 ${
-            mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          {/* Compact Sidebar with origin-aware sliding active indicator */}
+          <aside className={`mobile-drawer fixed lg:sticky top-0 left-0 z-50 h-screen w-60 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col justify-between ${
+            mobileNavOpen ? 'translate-x-0 scale-100 opacity-100' : '-translate-x-full scale-95 opacity-0 lg:opacity-100 lg:scale-100 lg:translate-x-0'
           }`}>
             <div className="p-4">
               <div className="flex items-center gap-2.5 px-2 pb-5 mb-4 border-b border-slate-100 dark:border-slate-800">
@@ -255,17 +694,27 @@
                 </div>
               </div>
 
-              <nav className="space-y-1">
+              <nav className="relative space-y-1">
+                <div
+                  aria-hidden="true"
+                  className="nav-active-pill absolute left-0 right-0 rounded-lg bg-teal-50 border border-teal-200/70 dark:bg-teal-950/50 dark:border-teal-800/60 pointer-events-none"
+                  style={{
+                    transform: `translateY(${pillStyle.top}px)`,
+                    height: `${pillStyle.height}px`,
+                    opacity: pillStyle.opacity,
+                  }}
+                />
                 {navItems.map(item => {
                   const active = page === item.id;
                   return (
                     <button
                       key={item.id}
+                      ref={(node) => { navItemRefs.current[item.id] = node; }}
                       onClick={() => { setPage(item.id); setMobileNavOpen(false); }}
-                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors ${
+                      className={`relative z-10 w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors ${
                         active
-                          ? 'bg-teal-50 text-teal-800 border border-teal-200/70 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60'
-                          : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100'
+                          ? 'text-teal-800 dark:text-teal-300'
+                          : 'text-slate-600 hover:bg-slate-100/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100'
                       }`}
                     >
                       <Icon name={item.icon} className="w-4 h-4" />
@@ -310,14 +759,41 @@
                   <Icon name={darkMode ? 'Sun' : 'Moon'} className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">{darkMode ? 'Light' : 'Dark'}</span>
                 </button>
-                <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800">
-                  <div className="w-7 h-7 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-[11px] font-semibold text-teal-700 dark:text-teal-300">
-                    WF
-                  </div>
-                  <div className="hidden md:block leading-tight">
-                    <div className="text-xs font-medium">Workflow Designer</div>
-                    <div className="text-[10px] text-slate-400">Recruiter &amp; Viewer</div>
-                  </div>
+                <div className="pl-2 border-l border-slate-200 dark:border-slate-800">
+                  <OriginMenu
+                    align="end"
+                    minWidth={230}
+                    header={
+                      <div className="leading-tight">
+                        <div className="text-xs font-semibold text-slate-900 dark:text-white">Workflow Designer</div>
+                        <div className="text-[11px] text-slate-400">Recruiter &amp; Viewer Model</div>
+                      </div>
+                    }
+                    items={quickMenuItems}
+                    trigger={({ ref, onClick, open }) => (
+                      <button
+                        ref={ref}
+                        type="button"
+                        onClick={onClick}
+                        aria-haspopup="menu"
+                        aria-expanded={open}
+                        className={`flex items-center gap-2 rounded-lg px-2 py-1 transition-colors border ${
+                          open
+                            ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+                            : 'border-transparent hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
+                        }`}
+                      >
+                        <div className="w-7 h-7 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-[11px] font-semibold text-teal-700 dark:text-teal-300">
+                          WF
+                        </div>
+                        <div className="hidden md:block leading-tight text-left">
+                          <div className="text-xs font-medium">Workflow Designer</div>
+                          <div className="text-[10px] text-slate-400">Recruiter &amp; Viewer</div>
+                        </div>
+                        <Icon name="ChevronDown" className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-150 ${open ? 'rotate-180 text-teal-600 dark:text-teal-400' : ''}`} />
+                      </button>
+                    )}
+                  />
                 </div>
               </div>
             </header>
@@ -566,26 +1042,33 @@
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
               <div>
                 <label className="block font-medium mb-1">Application Record</label>
-                <select value={demoAppId} onChange={e => { setDemoAppId(e.target.value); setDemoResult(null); }} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                  {practiceRows.map(r => (
-                    <option key={r.application_id} value={r.application_id}>{r.application_id} ({r.status})</option>
-                  ))}
-                </select>
+                <OriginSelect
+                  ariaLabel="Application Record"
+                  value={demoAppId}
+                  onChange={(val) => { setDemoAppId(val); setDemoResult(null); }}
+                  options={practiceRows.map(r => ({ value: r.application_id, label: `${r.application_id} (${r.status})` }))}
+                  className="w-full px-2.5 py-2"
+                />
               </div>
               <div>
                 <label className="block font-medium mb-1">Acting Reviewer Role</label>
-                <select value={demoRole} onChange={e => setDemoRole(e.target.value)} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                  <option>Recruiter</option>
-                  <option>Viewer</option>
-                </select>
+                <OriginSelect
+                  ariaLabel="Acting Reviewer Role"
+                  value={demoRole}
+                  onChange={setDemoRole}
+                  options={['Recruiter', 'Viewer']}
+                  className="w-full px-2.5 py-2"
+                />
               </div>
               <div>
                 <label className="block font-medium mb-1">Target Status</label>
-                <select value={demoTarget} onChange={e => setDemoTarget(e.target.value)} className="w-full px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                  <option>Open</option>
-                  <option>Closed</option>
-                  <option>Pending</option>
-                </select>
+                <OriginSelect
+                  ariaLabel="Target Status"
+                  value={demoTarget}
+                  onChange={setDemoTarget}
+                  options={['Open', 'Closed', 'Pending']}
+                  className="w-full px-2.5 py-2"
+                />
               </div>
               <button onClick={runDemonstration} className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold">
                 Test Transition
@@ -729,26 +1212,33 @@
               <div className="grid grid-cols-3 gap-2.5 text-xs">
                 <div>
                   <label className="block font-medium mb-1">Current State</label>
-                  <select value={curState} onChange={e => setCurState(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                    <option>Pending</option>
-                    <option>Open</option>
-                    <option>Closed</option>
-                  </select>
+                  <OriginSelect
+                    ariaLabel="Current State"
+                    value={curState}
+                    onChange={setCurState}
+                    options={['Pending', 'Open', 'Closed']}
+                    className="w-full px-2.5 py-1.5"
+                  />
                 </div>
                 <div>
                   <label className="block font-medium mb-1">Next State</label>
-                  <select value={nextState} onChange={e => setNextState(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                    <option>Open</option>
-                    <option>Closed</option>
-                    <option>Pending</option>
-                  </select>
+                  <OriginSelect
+                    ariaLabel="Next State"
+                    value={nextState}
+                    onChange={setNextState}
+                    options={['Open', 'Closed', 'Pending']}
+                    className="w-full px-2.5 py-1.5"
+                  />
                 </div>
                 <div>
                   <label className="block font-medium mb-1">Reviewer Role</label>
-                  <select value={revRole} onChange={e => setRevRole(e.target.value)} className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                    <option>Recruiter</option>
-                    <option>Viewer</option>
-                  </select>
+                  <OriginSelect
+                    ariaLabel="Reviewer Role"
+                    value={revRole}
+                    onChange={setRevRole}
+                    options={['Recruiter', 'Viewer']}
+                    className="w-full px-2.5 py-1.5"
+                  />
                 </div>
               </div>
               <div className={`p-3.5 rounded-xl border text-xs ${
@@ -928,23 +1418,38 @@
                   placeholder="Search application_id..."
                   className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
                 />
-                <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                  <option value="">All Status</option>
-                  <option value="pending">pending</option>
-                  <option value="open">open</option>
-                  <option value="closed">closed</option>
-                </select>
-                <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)} className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                  <option value="">All Roles</option>
-                  <option value="owner">owner</option>
-                  <option value="agent">agent</option>
-                  <option value="requester">requester</option>
-                </select>
-                <select value={reviewerFilter} onChange={e => setReviewerFilter(e.target.value)} className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
-                  <option value="">All Reviewers</option>
-                  <option value="recruiter">recruiter</option>
-                  <option value="viewer">viewer</option>
-                </select>
+                <OriginSelect
+                  ariaLabel="Filter by Status"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={[
+                    { value: '', label: 'All Status' },
+                    { value: 'pending', label: 'pending' },
+                    { value: 'open', label: 'open' },
+                    { value: 'closed', label: 'closed' },
+                  ]}
+                />
+                <OriginSelect
+                  ariaLabel="Filter by Role"
+                  value={roleFilter}
+                  onChange={setRoleFilter}
+                  options={[
+                    { value: '', label: 'All Roles' },
+                    { value: 'owner', label: 'owner' },
+                    { value: 'agent', label: 'agent' },
+                    { value: 'requester', label: 'requester' },
+                  ]}
+                />
+                <OriginSelect
+                  ariaLabel="Filter by Reviewer"
+                  value={reviewerFilter}
+                  onChange={setReviewerFilter}
+                  options={[
+                    { value: '', label: 'All Reviewers' },
+                    { value: 'recruiter', label: 'recruiter' },
+                    { value: 'viewer', label: 'viewer' },
+                  ]}
+                />
               </div>
             </div>
 
@@ -1085,11 +1590,13 @@
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           {editing ? (
-                            <select value={v.pass_fail} onChange={e => updateField(v.test_id, 'pass_fail', e.target.value)} className="px-2 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
-                              <option value="Pending">Pending</option>
-                              <option value="Pass">Pass</option>
-                              <option value="Fail">Fail</option>
-                            </select>
+                            <OriginSelect
+                              ariaLabel="Validation Status"
+                              value={v.pass_fail}
+                              onChange={(val) => updateField(v.test_id, 'pass_fail', val)}
+                              options={['Pending', 'Pass', 'Fail']}
+                              className="px-2 py-1 min-w-[96px]"
+                            />
                           ) : (
                             <span className={`px-2.5 py-0.5 rounded-full font-semibold ${
                               v.pass_fail === 'Pass'
