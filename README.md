@@ -22,7 +22,8 @@
 | [`output/workflow-output.json`](output/workflow-output.json) | Processed working output JSON | **Deliverable: Output** |
 | [`output/audit-summary.json`](output/audit-summary.json) | Aggregate counts across statuses, roles, and date checks | **Deliverable: Output** |
 | [`index.html`](index.html) | Task 01 React + Tailwind + Lucide frontend prototype (local CSV parsing, Light/Dark mode) | **Interactive UI** |
-| [`src/serve_task01.py`](src/serve_task01.py) | Minimal static HTTP server for local preview | Local preview server |
+| [`start_local.py`](start_local.py) | Local launcher with file health checks (auto-picks a free port) | Local launcher |
+| [`src/serve_task01.py`](src/serve_task01.py) | Minimal static HTTP server handler for local preview | Local preview server |
 | [`tests/test_workflow.py`](tests/test_workflow.py) | Automated validation tests (`T01`–`T04`) | Validation tests |
 | [`validation/validation-results.csv`](validation/validation-results.csv) | Recorded CLI validation results (`T01`–`T04`) | **Deliverable: Evidence** |
 | [`validation/test-evidence.log`](validation/test-evidence.log) | Executed `unittest` verification log | **Deliverable: Evidence** |
@@ -47,7 +48,13 @@
 ## 3. How to Run Locally
 
 ```powershell
-# 1. Preview the Task 01 interactive frontend (http://localhost:8000/)
+# 1. Recommended: verify all 5 local files and open the frontend on a free port
+py start_local.py
+
+#    (check files only without opening a browser)
+py start_local.py --check
+
+#    (or run on a fixed port: http://localhost:8000/)
 py src/serve_task01.py --port 8000
 
 # 2. Regenerate CLI workflow outputs
