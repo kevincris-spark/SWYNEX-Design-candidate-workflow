@@ -1,9 +1,10 @@
-# SWYNEX – Recruitment Portal (Candidate Workflow)
+# SWYNEX – Recruitment Portal (Integrated Task 01 Workflow + Task 02 Application API)
 
-A simulated recruitment portal demonstrating candidate/recruiter workflow design, role-based transition rules, schema validation, and reproducible original-to-output processing.
+A unified, zero-dependency recruitment workflow portal combining:
+- **Task 01 — Design Candidate Workflow:** Interactive `pending → open → closed` SVG state machine, dual Candidate/Recruiter lenses, permission matrix, ER schema, and CLI workflow engine.
+- **Task 02 — Build Application API:** Live SQLite-backed REST API (`GET`, `POST`, `PATCH`) with synthetic record creation, filtering, RBAC enforcement, audit history, and OpenAPI 3.0.3 spec.
 
-- **Scope:** Strictly **Task 01 — Design Candidate Workflow** (SWYNEX Full Stack Development Internship). Tasks 2, 3, and 4 are intentionally out of scope.
-- **Data Notice:** All 24 supplied records (`APPLICATION-0001`–`APPLICATION-0024`) and synthetic test fixtures (`APPLICATION-9XXX`) are fictional practice data with zero PII or credentials.
+**Data Notice:** All 24 supplied records (`APPLICATION-0001`–`APPLICATION-0024`) and synthetic API examples (`APPLICATION-9001`–`9003`) are fictional practice data with zero PII, passwords, or API keys.
 
 ---
 
@@ -11,148 +12,120 @@ A simulated recruitment portal demonstrating candidate/recruiter workflow design
 
 ```mermaid
 flowchart LR
-    A["input/practice-data.csv\n(24 rows, 5 fields — Unmodified)"] --> B["work/working-copy.csv\n(Baseline Working Copy)"]
-    D["input/data-dictionary.csv\n(Field & Unit Definitions)"] --> C["src/workflow_engine.py\n(Validate · Map · Audit)"]
-    B --> C
-    C --> E["output/workflow-output.csv\noutput/workflow-output.json\n(24 rows, 13 fields)"]
-    C --> F["output/audit-summary.json\n(Aggregate Counts)"]
-    C --> G["tests/test_workflow.py\n(T01–T04 Automated Tests)"]
-    G --> H["validation/validation-results.csv\nvalidation/test-evidence.log"]
-    E --> I["start_local.py + index.html\n(Live UI & /api/transition)"]
+    A["input/practice-data.csv\n(24 rows, 5 fields — Unmodified)"] --> B["src/workflow_engine.py\n(Task 01 CLI Mapper)"]
+    A --> C["src/db.py\n(Idempotent SQLite Seed)"]
+    D["input/data-dictionary.csv\n(Field & Unit Rules)"] --> B
+    D --> E["src/validation.py\n(API Rules & RBAC)"]
+    F["data/synthetic-examples.json\n(Labeled Synthetic Demos)"] --> G["src/api_server.py\n(REST Create / List / Status)"]
+    C --> G
+    E --> G
+    B --> H["output/workflow-output.*\noutput/audit-summary.json"]
+    G --> I["output/api-records.*\noutput/api-responses-sample.json"]
+    G --> J["index.html\n(Unified Portal UI on :8080)"]
+    B --> K["validation/validation-results.csv\n(Workflow T01–T04)"]
+    G --> L["validation/api-validation-results.csv\n(API T01–T06)"]
 ```
 
-### Real Sample Transformation (`input/` → `output/`)
-
-All 5 original columns are preserved verbatim (`submitted_date` placeholders are **never** silently replaced with guessed timestamps). Eight workflow/audit columns are appended in `output/workflow-output.csv`:
-
-| `application_id` | Original Input (`practice-data.csv`) | Mapped Output (`workflow-output.csv`) | `reviewer_can_transition` | `is_terminal` | `allowed_next_statuses` | `date_format_status` |
-|---|---|---|---|---|---|---|
-| `APPLICATION-0001` | `owner`, `pending`, `Submitted Date 1`, `recruiter` | Candidate: `Awaiting Review (Initial State)` / Recruiter: `Intake Queue` | `True` | `False` | `closed\|open` | `PLACEHOLDER_SYNTHETIC` |
-| `APPLICATION-0002` | `agent`, `pending`, `Submitted Date 2`, `viewer` | Candidate: `Awaiting Review (Initial State)` / Recruiter: `Intake Queue` | `False` | `False` | *(empty — read-only)* | `PLACEHOLDER_SYNTHETIC` |
-| `APPLICATION-0004` | `requester`, `closed`, `Submitted Date 4`, `recruiter` | Candidate: `Processing Complete (Final)` / Recruiter: `Archived / Closed` | `False` | `True` | *(empty — terminal)* | `PLACEHOLDER_SYNTHETIC` |
-
-### Aggregate Audit Counts (`output/audit-summary.json`)
+### Seeded Audit Summary (Unmodified `input/practice-data.csv`)
 
 | Metric | Breakdown |
 |---|---|
-| Total Records | **24** (`input/practice-data.csv`) |
-| Application Status (`status`) | `pending`: **10** · `open`: **9** · `closed`: **5** |
+| Total Records | **24** (`source = "supplied_csv"`) |
+| Status (`status`) | `pending`: **10** · `open`: **9** · `closed`: **5** |
 | Application Role (`role`) | `owner`: **10** · `agent`: **8** · `requester`: **6** |
 | Reviewer Role (`reviewer_role`) | `recruiter`: **15** · `viewer`: **9** |
-| Transition Eligibility | `True`: **12** · `False`: **12** (9 `viewer` + 3 `recruiter` records already `closed`) |
 | Date Format Check | `PLACEHOLDER_SYNTHETIC`: **24** (`WARN_NON_ISO_PLACEHOLDER`: **24**) |
+| Transition Eligibility | `True`: **12** · `False`: **12** (9 `viewer` + 3 `recruiter` already `closed`) |
 
 ---
 
-## 2. Candidate & Recruiter Workflow Rules
+## 2. Integrated REST API Endpoints
 
-- **Supplied Statuses Only:** `pending`, `open`, `closed` (no extra statuses introduced).
-- **Permitted Transitions:**
-  - `pending → open` — **Recruiter**
-  - `pending → closed` — **Recruiter**
-  - `open → closed` — **Recruiter**
-  - `closed → any state` — **Not permitted** (`closed` is terminal and immutable)
-  - `open → pending` — **Not permitted** (no backward transition)
-- **Role Separation:**
-  - **`reviewer_role`** (`recruiter`, `viewer`) governs workflow permissions.
-  - **Application `role`** (`owner`, `agent`, `requester`) is preserved separately and is never confused with reviewer permissions.
+OpenAPI 3.0.3 contract: [`openapi.json`](openapi.json) (`GET /api/openapi.json`).
 
-| Operation | Recruiter | Viewer |
-|---|---|---|
-| View application | Yes | Yes |
-| Review application | Yes | No |
-| Change application status | Yes | No |
-| Close application | Yes | No |
+| Method | Endpoint | Purpose | Codes |
+|---|---|---|---|
+| `GET` | `/health` | Service health & live SQLite record count | `200` |
+| `GET` | `/api/summary` | Live aggregate counts from SQLite | `200` |
+| `GET` | `/api/applications` | **List** & filter (`?status=&role=&reviewer_role=&q=&limit=&offset=`) | `200`, `400` |
+| `POST` | `/api/applications` | **Create** synthetic record (`?strict_iso=true` optional) | `201`, `400`, `409` |
+| `GET` | `/api/applications/{id}` | Single record + persisted `status_history` | `200`, `404` |
+| `PATCH` / `POST` | `/api/applications/{id}/status` | **Update status** (persists to SQLite; RBAC enforced) | `200`, `400`, `403`, `404`, `409` |
+| `GET` | `/api/applications/{id}/history` | Persisted audit trail from SQLite | `200`, `404` |
+| `GET` | `/api/records` | Backwards-compatible live list endpoint (Task 01) | `200` |
+| `POST` | `/api/transition` | Backwards-compatible transition endpoint (now persists to SQLite) | `200`, `403` |
 
 ---
 
-## 3. Validation Evidence
+## 3. Workflow & Permission Rules
 
-Automated validation is executed via `py -m unittest -v tests/test_workflow.py` and recorded in [`validation/validation-results.csv`](validation/validation-results.csv) and [`validation/test-evidence.log`](validation/test-evidence.log).
+- **Supplied Statuses Only:** `pending`, `open`, `closed`.
+- **Role Separation:** Application `role` (`owner`, `agent`, `requester`) is distinct from `reviewer_role` (`recruiter`, `viewer`).
+- **Permitted Transitions:** `pending → open`, `pending → closed`, `open → closed` (by `recruiter` only).
+- **Blocked Transitions:**
+  - `viewer` mutation → `403 Forbidden` (`UNAUTHORIZED_VIEWER_READ_ONLY`)
+  - `closed → any state` → `409 Conflict` (`TERMINAL_STATE_CLOSED`)
+  - `open → pending` / same-state → `409 Conflict` (`PROHIBITED_TRANSITION`)
 
-| ID | Test Case | Expected Result | Observed Result | Status | Evidence |
-|---|---|---|---|---|---|
-| `T01` | Normal input | Process all 24 supplied records with exact counts; allow `Pending → Open → Closed` by `recruiter` on synthetic `APPLICATION-9001`. | Processed 24 records (`pending: 10`, `open: 9`, `closed: 5`; `recruiter: 15`, `viewer: 9`; `PLACEHOLDER_SYNTHETIC: 24`). Synthetic `APPLICATION-9001` passed strict ISO check and transitioned `Pending → Open → Closed` (`is_terminal=True`). | **PASS** | `output/audit-summary.json`, `output/workflow-output.csv`, `validation/test-evidence.log` |
-| `T02` | Missing or empty input | Reject empty CSV with `ValueError`; flag missing `application_id`, `role`, and `submitted_date` as `FAIL` with `date_format_status=MISSING` and zero silent replacement. | Empty CSV raised `ValueError ('Empty input file')`. Missing-field record returned `FAIL`, `date_format_status=MISSING`, blank fields preserved verbatim, `notes='MISSING_REQUIRED_FIELDS: application_id, role, submitted_date'`. | **PASS** | `validation/test-evidence.log`, `tests/test_workflow.py` |
-| `T03` | Constraint violation | Deny `viewer` `Pending → Open` (`UNAUTHORIZED_VIEWER_READ_ONLY`), deny `Closed → Open` (`TERMINAL_STATE_CLOSED`), deny `Open → Pending` (`PROHIBITED_TRANSITION`), and fail strict ISO / invalid date checks. | All three invalid transitions returned `DENIED` with expected error codes; strict ISO and invalid date checks returned `FAIL`. | **PASS** | `validation/test-evidence.log`, `tests/test_workflow.py` |
-| `T04` | Duplicate ID & invalid enums *(synthetic)* | Reject duplicate `application_id` and invalid `role`, `status`, or `reviewer_role` values as `FAIL`. | Returned `FAIL` with `DUPLICATE_APPLICATION_ID`, `INVALID_ROLE`, `INVALID_STATUS`, and `INVALID_REVIEWER_ROLE`. | **PASS** | `validation/test-evidence.log`, `tests/test_workflow.py` |
+---
 
-### Unit Test Output (`validation/test-evidence.log`)
+## 4. Combined Validation Evidence (**10 / 10 PASS**)
+
+Run both suites together:
+
+```powershell
+py -m unittest -v tests/test_workflow.py tests/test_api.py
+```
 
 ```text
-test_t01_normal_input_and_pending_open_closed_lifecycle ... ok
-test_t02_missing_or_empty_input ... ok
-test_t03_constraint_violations ... ok
-test_t04_duplicate_application_id_and_invalid_enums ... ok
-
-----------------------------------------------------------------------
-Ran 4 tests in 0.068s
+Ran 10 tests in 3.952s
 
 OK
 ```
 
----
-
-## 4. Repository Structure
-
-| Path | Purpose | Status |
-|---|---|---|
-| [`input/practice-data.csv`](input/practice-data.csv) | Original supplied practice dataset (24 records, 5 fields) | **Unmodified** |
-| [`input/practice-data.json`](input/practice-data.json) | Original supplied JSON dataset | **Unmodified** |
-| [`input/data-dictionary.csv`](input/data-dictionary.csv) | Original supplied field definitions & units | **Unmodified** |
-| [`input/validation-template.csv`](input/validation-template.csv) | Original supplied validation template (`T01`–`T03`) | **Unmodified** |
-| [`work/working-copy.csv`](work/working-copy.csv) | Baseline working copy prior to processing | Working copy |
-| [`work/initial-assumptions.md`](work/initial-assumptions.md) | Field inventory, unit checks, and assumptions | Documentation |
-| [`workflow/candidate-recruiter-workflow.md`](workflow/candidate-recruiter-workflow.md) | State definitions, transition rules, and permission matrix | **Deliverable** |
-| [`schema/application-schema.json`](schema/application-schema.json) | JSON Schema (Draft 2020-12) for supplied & proposed fields | **Deliverable** |
-| [`src/workflow_engine.py`](src/workflow_engine.py) | Python stdlib CLI workflow & validation engine | Reproducible CLI |
-| [`output/workflow-output.csv`](output/workflow-output.csv) | Processed output CSV (24 rows, 13 columns) | **Deliverable** |
-| [`output/workflow-output.json`](output/workflow-output.json) | Processed output JSON | **Deliverable** |
-| [`output/audit-summary.json`](output/audit-summary.json) | Aggregate counts across statuses, roles, and date flags | **Deliverable** |
-| [`index.html`](index.html) | Self-contained offline portal UI (vanilla HTML/CSS/JS + inline SVG, cobalt/teal palette, Light/Dark mode, collapsible `☰` origin-aware sidebar, 6 views) | **Interactive UI** |
-| [`start_local.py`](start_local.py) | Local launcher with file checks + `GET /api/records` & `POST /api/transition` | Local server |
-| [`src/serve_task01.py`](src/serve_task01.py) | Minimal static HTTP handler used by `start_local.py` | Local server |
-| [`tests/test_workflow.py`](tests/test_workflow.py) | Automated validation test suite (`T01`–`T04`) | Validation tests |
-| [`validation/validation-results.csv`](validation/validation-results.csv) | Structured validation results table (`T01`–`T04`) | **Evidence** |
-| [`validation/test-evidence.log`](validation/test-evidence.log) | Executed `unittest` verification log | **Evidence** |
+- **Task 01 Workflow Tests (`T01`–`T04`):** [`validation/validation-results.csv`](validation/validation-results.csv) & [`validation/test-evidence.log`](validation/test-evidence.log) — `4/4 PASS`
+- **Task 02 API HTTP Tests (`T01`–`T06`):** [`validation/api-validation-results.csv`](validation/api-validation-results.csv) & [`validation/api-test-evidence.log`](validation/api-test-evidence.log) — `6/6 PASS`
 
 ---
 
 ## 5. How to Run Locally
 
 ```powershell
-# 1. Start the interactive portal (verifies 5 local files + serves /api/records & /api/transition)
+# 1. Start the unified portal & REST API on http://127.0.0.1:8080/
 py start_local.py
 
-#    (check local files only without opening a browser)
+#    (verify all 9 local file + API endpoint checks and exit)
 py start_local.py --check
 
-#    (run headless on a fixed port, e.g., http://127.0.0.1:8080/)
-py start_local.py --no-browser --port 8080
-
-# 2. Regenerate CLI workflow outputs from input/practice-data.csv
+# 2. Regenerate CLI & API outputs
 py src/workflow_engine.py --input input/practice-data.csv --output-dir output
+py src/export_outputs.py
 
-# 3. Run automated validation tests
-py -m unittest -v tests/test_workflow.py
+# 3. Run all 10 validation tests
+py -m unittest -v tests/test_workflow.py tests/test_api.py
 ```
 
 ---
 
-## 6. Assumptions & Limitations
+## 6. Key Files
 
-- **Proposed Workflow Definitions:** State descriptions (`pending`, `open`, `closed`), transition rules, and `recruiter`/`viewer` permissions are proposed definitions for the simulated portal.
-- **Placeholder Dates:** `data-dictionary.csv` specifies `ISO date/time`, while `practice-data.csv` holds `Submitted Date 1`–`5`. Values are preserved verbatim and flagged `PLACEHOLDER_SYNTHETIC` / `WARN_NON_ISO_PLACEHOLDER` instead of fabricating dates.
-- **Candidate Visibility:** No candidate login accounts or PII exist in the supplied CSV, so candidate tracking is represented as a read-only lens without inventing credentials.
-- **Session Transitions:** Transitions tested in the browser run against the live Python rule engine (`POST /api/transition`) without mutating the original `input/practice-data.csv`.
+| Path | Role |
+|---|---|
+| `input/` | Unmodified supplied CSV/JSON inputs |
+| `data/synthetic-examples.json` | Clearly labeled synthetic API create/status presets (`APPLICATION-9001`–`9003`) |
+| `src/workflow_engine.py` | Task 01 CLI workflow & validation engine |
+| `src/db.py`, `src/validation.py`, `src/api_server.py` | Task 02 SQLite storage, RBAC rules, and unified REST server |
+| `src/export_outputs.py` | Reproducible API output & transcript exporter |
+| `index.html` | Unified offline UI (Overview, Candidate Workflow with SQLite history, Applications with Create form, Data Schema + OpenAPI, Combined Validation, Docs) |
+| `openapi.json` | OpenAPI 3.0.3 API specification |
+| `workflow/`, `schema/`, `work/` | Task 01 specs, JSON Schema, and initial assumptions |
+| `output/` | Generated CSV/JSON outputs and audit summaries |
+| `tests/`, `validation/` | Combined `T01`–`T04` + `T01`–`T06` automated tests and evidence logs |
 
 ---
 
-## 7. Submission Checklist
+## 7. Assumptions & Limitations
 
-- [x] Workflow design and JSON schema documented (`workflow/`, `schema/`).
-- [x] Original inputs (`input/`), working files (`work/`), and generated outputs (`output/`) cleanly separated and intact.
-- [x] Original-to-output workflow and aggregate audit counts documented above.
-- [x] Interactive offline portal UI (`index.html`) with Light/Dark mode, collapsible `☰` sidebar, animated SVG state machine, dual Candidate/Recruiter lenses, and live `/api/transition`.
-- [x] Four validation test cases (`T01`–`T04`) with expected results, observed results, status, and evidence recorded under `validation/`.
-- [x] Zero secrets, zero real PII, zero external CDN dependencies.
+- Placeholder `submitted_date` labels (`Submitted Date 1`–`5`) are preserved verbatim and flagged `PLACEHOLDER_SYNTHETIC` rather than fabricated timestamps (strict rejection available via `?strict_iso=true`).
+- No real authentication accounts exist in the supplied data; `acting_reviewer_role` is passed explicitly in request payloads to demonstrate server-side RBAC.
+- Local sandbox environment (`127.0.0.1`); original `input/practice-data.csv` is never modified (all mutations persist inside `data/applications.db`).
