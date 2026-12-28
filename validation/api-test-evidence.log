@@ -1,0 +1,38 @@
+test_t01_normal_input_list_create_and_status_lifecycle (tests.test_api.TestTask02ApplicationAPI.test_t01_normal_input_list_create_and_status_lifecycle)
+T01: Normal input -- list 24 seeded records, create synthetic APPLICATION-9001, transition pending->open->closed. ... 127.0.0.1 - "GET /health HTTP/1.1" 200 -
+127.0.0.1 - "GET /api/summary HTTP/1.1" 200 -
+127.0.0.1 - "GET /api/applications?status=pending&reviewer_role=recruiter HTTP/1.1" 200 -
+127.0.0.1 - "POST /api/applications HTTP/1.1" 201 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-9001/status HTTP/1.1" 200 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-9001/status HTTP/1.1" 200 -
+127.0.0.1 - "GET /api/applications/APPLICATION-9001/history HTTP/1.1" 200 -
+ok
+test_t02_missing_or_empty_input (tests.test_api.TestTask02ApplicationAPI.test_t02_missing_or_empty_input)
+T02: Missing/empty input -- empty body, malformed JSON, and blank required fields return 400. ... 127.0.0.1 - "POST /api/applications HTTP/1.1" 400 -
+127.0.0.1 - "POST /api/applications HTTP/1.1" 400 -
+127.0.0.1 - "POST /api/applications HTTP/1.1" 400 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-0001/status HTTP/1.1" 400 -
+ok
+test_t03_constraint_violations_rbac_and_transitions (tests.test_api.TestTask02ApplicationAPI.test_t03_constraint_violations_rbac_and_transitions)
+T03: Constraint violation -- viewer denied (403), closed terminal (409), open->pending denied (409), strict ISO (400). ... 127.0.0.1 - "PATCH /api/applications/APPLICATION-0002/status HTTP/1.1" 403 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-0004/status HTTP/1.1" 409 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-0011/status HTTP/1.1" 409 -
+127.0.0.1 - "POST /api/applications?strict_iso=true HTTP/1.1" 400 -
+ok
+test_t04_duplicate_id_and_invalid_enums (tests.test_api.TestTask02ApplicationAPI.test_t04_duplicate_id_and_invalid_enums)
+T04: Duplicate application_id returns 409; invalid role/status/reviewer_role/date return 400. ... 127.0.0.1 - "POST /api/applications HTTP/1.1" 409 -
+127.0.0.1 - "POST /api/applications HTTP/1.1" 400 -
+ok
+test_t05_not_found_and_invalid_filter (tests.test_api.TestTask02ApplicationAPI.test_t05_not_found_and_invalid_filter)
+T05: Unknown application ID returns 404; invalid query filter returns 400. ... 127.0.0.1 - "GET /api/applications/APPLICATION-9999 HTTP/1.1" 404 -
+127.0.0.1 - "PATCH /api/applications/APPLICATION-9999/status HTTP/1.1" 404 -
+127.0.0.1 - "GET /api/applications?status=unknown HTTP/1.1" 400 -
+ok
+test_t06_sqlite_persistence_and_csv_immutability (tests.test_api.TestTask02ApplicationAPI.test_t06_sqlite_persistence_and_csv_immutability)
+T06: Created synthetic record persists in SQLite while input/practice-data.csv stays unchanged. ... 127.0.0.1 - "POST /api/applications HTTP/1.1" 201 -
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 3.891s
+
+OK

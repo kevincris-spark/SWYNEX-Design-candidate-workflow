@@ -1,0 +1,181 @@
+{
+  "dataset_label": "synthetic-api-sample-transcript",
+  "samples": [
+    {
+      "step": "Health check",
+      "request": "GET /health",
+      "http_status": 200,
+      "response": {
+        "status": "ok",
+        "service": "swynex-application-api",
+        "dataset_label": "synthetic-practice-dataset",
+        "total_records": 24
+      }
+    },
+    {
+      "step": "List filtered applications",
+      "request": "GET /api/applications?status=pending&reviewer_role=recruiter",
+      "http_status": 200,
+      "response": {
+        "total": 6,
+        "count": 6,
+        "first_record": {
+          "application_id": "APPLICATION-0001",
+          "role": "owner",
+          "status": "pending",
+          "submitted_date": "Submitted Date 1",
+          "reviewer_role": "recruiter",
+          "source": "supplied_csv",
+          "candidate_visibility_label": "Awaiting Review (Initial State)",
+          "recruiter_state_label": "Intake Queue",
+          "reviewer_can_transition": true,
+          "is_terminal": false,
+          "allowed_next_statuses": [
+            "closed",
+            "open"
+          ],
+          "date_format_status": "PLACEHOLDER_SYNTHETIC",
+          "validation_status": "WARN_NON_ISO_PLACEHOLDER",
+          "validation_notes": "NON_ISO_PLACEHOLDER_DATE: 'Submitted Date 1' preserved verbatim (documented unit is ISO date/time)",
+          "created_at": "2026-12-28T18:36:06Z",
+          "updated_at": "2026-12-28T18:36:06Z"
+        }
+      }
+    },
+    {
+      "step": "Create synthetic application",
+      "request": "POST /api/applications",
+      "payload": {
+        "application_id": "APPLICATION-9001",
+        "role": "requester",
+        "status": "pending",
+        "submitted_date": "2026-12-29T10:00:00Z",
+        "reviewer_role": "recruiter"
+      },
+      "http_status": 201,
+      "response": {
+        "dataset_label": "synthetic-api-dataset",
+        "code": "CREATED",
+        "record": {
+          "application_id": "APPLICATION-9001",
+          "role": "requester",
+          "status": "pending",
+          "submitted_date": "2026-12-29T10:00:00Z",
+          "reviewer_role": "recruiter",
+          "source": "synthetic_api",
+          "candidate_visibility_label": "Awaiting Review (Initial State)",
+          "recruiter_state_label": "Intake Queue",
+          "reviewer_can_transition": true,
+          "is_terminal": false,
+          "allowed_next_statuses": [
+            "closed",
+            "open"
+          ],
+          "date_format_status": "VALID_ISO_8601",
+          "validation_status": "PASS",
+          "validation_notes": "OK",
+          "created_at": "2026-12-28T18:36:06Z",
+          "updated_at": "2026-12-28T18:36:06Z"
+        }
+      }
+    },
+    {
+      "step": "Denied status update by viewer (RBAC)",
+      "request": "PATCH /api/applications/APPLICATION-9001/status",
+      "payload": {
+        "status": "open",
+        "acting_reviewer_role": "viewer"
+      },
+      "http_status": 403,
+      "response": {
+        "allowed": false,
+        "code": "UNAUTHORIZED_VIEWER_READ_ONLY",
+        "reason": "Reviewer role 'viewer' is read-only and cannot change application statuses."
+      }
+    },
+    {
+      "step": "Allowed status update (pending -> open)",
+      "request": "PATCH /api/applications/APPLICATION-9001/status",
+      "payload": {
+        "status": "open",
+        "acting_reviewer_role": "recruiter"
+      },
+      "http_status": 200,
+      "response": {
+        "allowed": true,
+        "code": "TRANSITION_APPLIED",
+        "reason": "Updated APPLICATION-9001: pending -> open by recruiter.",
+        "to_status": "open"
+      }
+    },
+    {
+      "step": "Allowed status update (open -> closed)",
+      "request": "PATCH /api/applications/APPLICATION-9001/status",
+      "payload": {
+        "status": "closed",
+        "acting_reviewer_role": "recruiter"
+      },
+      "http_status": 200,
+      "response": {
+        "allowed": true,
+        "code": "TRANSITION_APPLIED",
+        "reason": "Updated APPLICATION-9001: open -> closed by recruiter.",
+        "to_status": "closed"
+      }
+    },
+    {
+      "step": "Denied update from terminal closed state",
+      "request": "PATCH /api/applications/APPLICATION-9001/status",
+      "payload": {
+        "status": "open",
+        "acting_reviewer_role": "recruiter"
+      },
+      "http_status": 409,
+      "response": {
+        "allowed": false,
+        "code": "TERMINAL_STATE_CLOSED",
+        "reason": "Application APPLICATION-9001 is 'closed' (terminal); no further status changes are permitted."
+      }
+    },
+    {
+      "step": "Audit status history",
+      "request": "GET /api/applications/APPLICATION-9001/history",
+      "http_status": 200,
+      "response": {
+        "application_id": "APPLICATION-9001",
+        "history": [
+          {
+            "history_id": 25,
+            "application_id": "APPLICATION-9001",
+            "from_status": null,
+            "to_status": "pending",
+            "acting_reviewer_role": "api_create",
+            "code": "CREATED",
+            "reason": "Created via POST /api/applications (synthetic record)",
+            "changed_at": "2026-12-28T18:36:06Z"
+          },
+          {
+            "history_id": 26,
+            "application_id": "APPLICATION-9001",
+            "from_status": "pending",
+            "to_status": "open",
+            "acting_reviewer_role": "recruiter",
+            "code": "TRANSITION_APPLIED",
+            "reason": "Updated APPLICATION-9001: pending -> open by recruiter.",
+            "changed_at": "2026-12-28T18:36:06Z"
+          },
+          {
+            "history_id": 27,
+            "application_id": "APPLICATION-9001",
+            "from_status": "open",
+            "to_status": "closed",
+            "acting_reviewer_role": "recruiter",
+            "code": "TRANSITION_APPLIED",
+            "reason": "Updated APPLICATION-9001: open -> closed by recruiter.",
+            "changed_at": "2026-12-28T18:36:06Z"
+          }
+        ]
+      }
+    }
+  ]
+}
