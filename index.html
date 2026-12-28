@@ -280,10 +280,72 @@
 
     /* Grids */
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-5); }
+    .overview-shell { display: grid; grid-template-columns: minmax(0, 1fr) 295px; gap: var(--sp-5); align-items: start; }
+    .overview-main { display: grid; gap: var(--sp-5); min-width: 0; }
+    .overview-rail { display: grid; gap: var(--sp-5); min-width: 0; }
     .grid-studio { display: grid; grid-template-columns: 1.24fr 0.76fr; gap: var(--sp-5); }
     .grid-bento { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: var(--sp-5); }
     .grid-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+    @media (max-width: 1180px) { .overview-shell { grid-template-columns: 1fr; } }
     @media (max-width: 1000px) { .kpi-grid, .grid-studio, .grid-bento, .grid-two { grid-template-columns: 1fr; } }
+
+    .trend-chip {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .app-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .app-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .app-row:hover strong { color: var(--blue); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .rail-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 0.69rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .rail-badge.get { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+    .rail-badge.post { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-border); }
+    .rail-badge.patch { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+    .lens-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: var(--sp-3);
+      padding-top: var(--sp-3);
+      border-top: 1px solid var(--border);
+    }
+    .lens-ico-btn {
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .lens-ico-btn:hover { color: var(--blue); border-color: var(--blue-border); background: var(--blue-soft); }
 
     .kpi { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-5) var(--sp-6); cursor: pointer; }
     .kpi:hover { border-color: var(--blue); }
@@ -439,6 +501,20 @@
           <span id="scopeLabel">Update Permitted</span>
           <span>RBAC</span>
         </div>
+        <div class="lens-actions">
+          <button class="lens-ico-btn" onclick="goView('records', 'all')" title="Search Records" aria-label="Search Records">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          </button>
+          <button class="lens-ico-btn" onclick="goView('workflow')" title="Candidate Workflow" aria-label="Candidate Workflow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 8.5L15.5 15.5"/></svg>
+          </button>
+          <button class="lens-ico-btn" onclick="goView('assumptions')" title="Assumptions & Inputs" aria-label="Assumptions & Inputs">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </button>
+          <button class="lens-ico-btn" onclick="goView('result')" title="Result & Validation" aria-label="Result & Validation">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </button>
+        </div>
       </div>
 
       <div id="sidebarNav"></div>
@@ -466,45 +542,95 @@
       <div class="workspace">
         <!-- 0. OVERVIEW DASHBOARD -->
         <section id="view-overview" class="panel-view active">
-          <div class="kpi-grid" id="kpiGrid"></div>
+          <div class="overview-shell">
+            <div class="overview-main">
+              <div class="kpi-grid" id="kpiGrid"></div>
 
-          <div class="grid-bento">
-            <div class="card">
-              <div class="card-top">
-                <div>
-                  <h2 class="card-title">Pipeline Volume by Submitted Date</h2>
-                  <div class="sub-muted">Live totals from SQLite (<code>input/practice-data.csv</code> baseline)</div>
+              <div class="grid-bento">
+                <div class="card">
+                  <div class="card-top">
+                    <div>
+                      <h2 class="card-title">Pipeline Volume</h2>
+                      <div class="sub-muted">By supplied <code>submitted_date</code> label</div>
+                    </div>
+                    <button class="primary-btn" style="height:30px;padding:0 12px;font-size:0.74rem;" onclick="goView('records', 'all')">View List</button>
+                  </div>
+                  <div style="display:flex; gap:16px; font-size:0.75rem; color:var(--muted); font-weight:600; margin-bottom:8px;">
+                    <span><span class="dot" style="background:var(--blue);margin-right:6px;"></span>Total Records</span>
+                    <span><span class="dot" style="background:var(--green);margin-right:6px;"></span>Recruiter-Actionable</span>
+                  </div>
+                  <div id="barChartBox"></div>
+                  <div style="margin-top:var(--sp-4); padding-bottom:8px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; font-size:0.72rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">
+                    <span>Role Breakdown</span><span>Applications</span>
+                  </div>
+                  <div id="roleList"></div>
                 </div>
-                <button class="ctrl-btn" onclick="goView('records', 'all')">View Records</button>
+
+                <div style="display:grid; gap:var(--sp-5); align-content:start;">
+                  <div class="card">
+                    <div class="card-top" style="margin-bottom:var(--sp-2);">
+                      <h2 class="card-title">Total Applications</h2>
+                    </div>
+                    <div class="stacked" id="stackedBar"></div>
+                    <div id="breakdownRows"></div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-top" style="margin-bottom:var(--sp-2);">
+                      <h2 class="card-title">Recent Applications</h2>
+                      <button class="ctrl-btn" style="height:28px;padding:0 10px;font-size:0.72rem;" onclick="goView('records', 'all')">All</button>
+                    </div>
+                    <div id="recentAppsList"></div>
+                  </div>
+                </div>
               </div>
-              <div style="display:flex; gap:16px; font-size:0.75rem; color:var(--muted); font-weight:600; margin-bottom:6px;">
-                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--blue);margin-right:6px;"></span>Total Records</span>
-                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--green);margin-right:6px;"></span>Recruiter-Actionable</span>
-              </div>
-              <div id="barChartBox"></div>
-              <div style="margin-top:var(--sp-4); padding-bottom:6px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; font-size:0.71rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">
-                <span>Application &amp; Reviewer Roles</span><span>Count</span>
-              </div>
-              <div id="roleList"></div>
             </div>
 
-            <div style="display:grid; gap:var(--sp-5); align-content:start;">
+            <aside class="overview-rail">
               <div class="card">
                 <div class="card-top" style="margin-bottom:var(--sp-2);">
-                  <h2 class="card-title">Status &amp; Source Breakdown</h2>
+                  <h2 class="card-title">API Quick Actions</h2>
                 </div>
-                <div class="stacked" id="stackedBar"></div>
-                <div id="breakdownRows"></div>
+                <div class="app-row" onclick="goView('records', 'all')">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="rail-badge get">GET</div>
+                    <div>
+                      <strong style="display:block;font-size:0.84rem;">List Records</strong>
+                      <span class="sub-muted" style="font-size:0.74rem;"><code>/api/applications</code></span>
+                    </div>
+                  </div>
+                  <span class="sub-muted">&rsaquo;</span>
+                </div>
+                <div class="app-row" onclick="goView('records', 'all'); document.getElementById('createApiPanel').style.display='block'; document.getElementById('toggleCreateBtn').textContent='Hide Form';">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="rail-badge post">POST</div>
+                    <div>
+                      <strong style="display:block;font-size:0.84rem;">Create Record</strong>
+                      <span class="sub-muted" style="font-size:0.74rem;">Synthetic fixture</span>
+                    </div>
+                  </div>
+                  <span class="sub-muted">&rsaquo;</span>
+                </div>
+                <div class="app-row" onclick="goView('workflow')">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="rail-badge patch">PATCH</div>
+                    <div>
+                      <strong style="display:block;font-size:0.84rem;">Update Status</strong>
+                      <span class="sub-muted" style="font-size:0.74rem;">RBAC state machine</span>
+                    </div>
+                  </div>
+                  <span class="sub-muted">&rsaquo;</span>
+                </div>
               </div>
 
               <div class="card">
-                <div class="card-top">
-                  <h2 class="card-title">Candidate &harr; Recruiter State Map</h2>
-                  <button class="primary-btn" style="height:30px;padding:0 12px;font-size:0.73rem;" onclick="goView('workflow')">Open Workflow</button>
+                <div class="card-top" style="margin-bottom:var(--sp-2);">
+                  <h2 class="card-title">Workflow &amp; Checks</h2>
+                  <button class="ctrl-btn" style="height:28px;padding:0 10px;font-size:0.72rem;" onclick="goView('result')">Evidence</button>
                 </div>
                 <div id="stateMapList"></div>
               </div>
-            </div>
+            </aside>
           </div>
         </section>
 
@@ -1066,31 +1192,58 @@
         <div style="width:${closedPct}%;background:var(--blue);"></div>
       `;
       document.getElementById("breakdownRows").innerHTML = [
-        { label: "Open / Active", val: `${openC} (${openPct}%)`, cls: "green" },
-        { label: "Pending / Intake", val: `${pendC} (${pendPct}%)`, cls: "amber" },
-        { label: "Needs Recruiter (Viewer)", val: `${lockedC} (${lockedPct}%)`, cls: "red" },
-        { label: "Closed / Terminal", val: `${closedC} (${closedPct}%)`, cls: "blue" },
-        { label: "Source: synthetic_api", val: `${apiC}`, cls: "blue" },
-      ].map(b => `<div class="row-line"><span>${b.label}</span><span class="pill ${b.cls}">${b.val}</span></div>`).join("");
+        { label: "Open / Active", val: `${openPct}%`, dot: "var(--green)", cls: "green" },
+        { label: "Pending / Intake", val: `${pendPct}%`, dot: "var(--amber)", cls: "amber" },
+        { label: "Needs Recruiter", val: `${lockedPct}%`, dot: "var(--red)", cls: "red" },
+        { label: "Closed / Terminal", val: `${closedPct}%`, dot: "var(--blue)", cls: "blue" },
+      ].map(b => `
+        <div class="row-line">
+          <span style="display:flex;align-items:center;gap:9px;font-weight:600;"><span class="dot" style="background:${b.dot};"></span>${b.label}</span>
+          <span class="pill ${b.cls}">${b.val}</span>
+        </div>
+      `).join("");
 
+      const trendIco = `<span class="trend-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>`;
       document.getElementById("roleList").innerHTML = [
         { label: "Owner (application role)", count: records.filter(r => r.role === "owner").length },
         { label: "Agent (application role)", count: records.filter(r => r.role === "agent").length },
         { label: "Requester (application role)", count: records.filter(r => r.role === "requester").length },
         { label: "Recruiter (reviewer_role)", count: records.filter(r => r.reviewer_role === "recruiter").length },
         { label: "Viewer (reviewer_role)", count: records.filter(r => r.reviewer_role === "viewer").length },
-      ].map(r => `<div class="row-line"><span>${r.label}</span><strong>${r.count}</strong></div>`).join("");
+      ].map(r => `<div class="row-line"><span>${r.label}</span><span style="display:inline-flex;align-items:center;gap:10px;"><strong>${r.count}</strong>${trendIco}</span></div>`).join("");
 
-      document.getElementById("stateMapList").innerHTML = ["pending", "open", "closed"].map(k => `
-        <div class="row-line">
-          <div>
-            <span class="pill ${k}">${k}</span>
-            <div class="sub-muted" style="margin-top:4px;">Candidate: ${STATE_MAP[k].candidate}</div>
-            <div class="sub-muted">Recruiter: ${STATE_MAP[k].recruiter}</div>
+      const recentBox = document.getElementById("recentAppsList");
+      if (recentBox) {
+        const recent = [...records].slice(-4).reverse();
+        recentBox.innerHTML = recent.map(r => {
+          const mono = r.role === "owner" ? "OW" : r.role === "agent" ? "AG" : "RQ";
+          return `<div class="app-row" onclick="selectedId='${r.application_id}'; populatePickers(); renderDualLens(); renderStateMachine(); loadAuditHistory(); goView('workflow');">
+            <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+              <span class="mono-av av-${r.role}" style="width:36px;height:36px;border-radius:10px;">${mono}</span>
+              <div style="min-width:0;">
+                <strong style="display:block;font-size:0.83rem;">${r.application_id}</strong>
+                <span class="sub-muted" style="font-size:0.73rem;">${r.role} &middot; ${r.reviewer_role} &middot; ${r.status}</span>
+              </div>
+            </div>
+            <span class="pill ${r.status}" style="font-size:0.68rem;">${r.status}</span>
+          </div>`;
+        }).join("");
+      }
+
+      document.getElementById("stateMapList").innerHTML = ["pending", "open", "closed"].map(k => {
+        const count = records.filter(r => r.status === k).length;
+        const cls = k === "open" ? "get" : k === "pending" ? "patch" : "post";
+        return `<div class="app-row" onclick="goView('records', '${k}')">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="rail-badge ${cls}">${count}</div>
+            <div>
+              <strong style="display:block;font-size:0.84rem;text-transform:capitalize;">${k}</strong>
+              <span class="sub-muted" style="font-size:0.73rem;">${STATE_MAP[k].recruiter}</span>
+            </div>
           </div>
-          <button class="ctrl-btn" style="height:28px;font-size:0.72rem;" onclick="goView('workflow')">Test</button>
-        </div>
-      `).join("");
+          <span class="sub-muted">&rsaquo;</span>
+        </div>`;
+      }).join("");
     }
 
     function populatePickers() {
