@@ -1,0 +1,159 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SWYNEX Application API (Simulated Recruitment Portal)",
+    "version": "1.0.0",
+    "description": "Zero-dependency REST API for creating, listing, inspecting, and updating synthetic recruitment applications backed by SQLite and seeded verbatim from input/practice-data.csv."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8081",
+      "description": "Local development server"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check and record count",
+        "responses": {
+          "200": { "description": "Service is healthy" }
+        }
+      }
+    },
+    "/api/summary": {
+      "get": {
+        "summary": "Live aggregate counts from SQLite",
+        "responses": {
+          "200": { "description": "Summary counts by status, role, reviewer_role, source, and date format" }
+        }
+      }
+    },
+    "/api/applications": {
+      "get": {
+        "summary": "List applications with optional filters",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "open", "closed"] } },
+          { "name": "role", "in": "query", "schema": { "type": "string", "enum": ["owner", "agent", "requester"] } },
+          { "name": "reviewer_role", "in": "query", "schema": { "type": "string", "enum": ["recruiter", "viewer"] } },
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Substring search on application_id" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0 } }
+        ],
+        "responses": {
+          "200": { "description": "Filtered list of application records" },
+          "400": { "description": "Invalid filter parameter" }
+        }
+      },
+      "post": {
+        "summary": "Create a new synthetic application record",
+        "parameters": [
+          { "name": "strict_iso", "in": "query", "schema": { "type": "boolean" }, "description": "When true, reject non-ISO placeholder dates" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ApplicationCreate" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Synthetic record created and persisted" },
+          "400": { "description": "Validation failed (missing fields, invalid enum/ID/date, or invalid JSON)" },
+          "409": { "description": "Duplicate application_id" }
+        }
+      }
+    },
+    "/api/applications/{application_id}": {
+      "get": {
+        "summary": "Get a single application with transition history",
+        "parameters": [
+          { "name": "application_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Application record and status history" },
+          "404": { "description": "Application not found" }
+        }
+      }
+    },
+    "/api/applications/{application_id}/status": {
+      "patch": {
+        "summary": "Update application status enforcing RBAC and workflow transitions",
+        "parameters": [
+          { "name": "application_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StatusUpdate" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Transition applied and recorded in status_history" },
+          "400": { "description": "Missing or invalid status/acting_reviewer_role" },
+          "403": { "description": "Unauthorized (viewer is read-only or unrecognized role)" },
+          "404": { "description": "Application not found" },
+          "409": { "description": "Terminal state (closed) or prohibited transition (e.g., open -> pending)" }
+        }
+      },
+      "post": {
+        "summary": "Alias of PATCH /api/applications/{application_id}/status",
+        "parameters": [
+          { "name": "application_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StatusUpdate" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Transition applied" },
+          "400": { "description": "Invalid payload" },
+          "403": { "description": "Unauthorized role" },
+          "404": { "description": "Application not found" },
+          "409": { "description": "Terminal or prohibited transition" }
+        }
+      }
+    },
+    "/api/applications/{application_id}/history": {
+      "get": {
+        "summary": "Retrieve status audit history for an application",
+        "parameters": [
+          { "name": "application_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Ordered status transition history" },
+          "404": { "description": "Application not found" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApplicationCreate": {
+        "type": "object",
+        "required": ["application_id", "role", "status", "submitted_date", "reviewer_role"],
+        "properties": {
+          "application_id": { "type": "string", "example": "APPLICATION-9001", "pattern": "^APPLICATION-[0-9]{4,}$" },
+          "role": { "type": "string", "enum": ["owner", "agent", "requester"], "example": "requester" },
+          "status": { "type": "string", "enum": ["pending", "open", "closed"], "example": "pending" },
+          "submitted_date": { "type": "string", "example": "2026-12-29T10:00:00Z" },
+          "reviewer_role": { "type": "string", "enum": ["recruiter", "viewer"], "example": "recruiter" }
+        }
+      },
+      "StatusUpdate": {
+        "type": "object",
+        "required": ["status", "acting_reviewer_role"],
+        "properties": {
+          "status": { "type": "string", "enum": ["pending", "open", "closed"], "example": "open" },
+          "acting_reviewer_role": { "type": "string", "enum": ["recruiter", "viewer"], "example": "recruiter" }
+        }
+      }
+    }
+  }
+}

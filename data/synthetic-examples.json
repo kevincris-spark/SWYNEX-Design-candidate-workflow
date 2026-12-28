@@ -1,0 +1,30 @@
+{
+  "dataset_label": "synthetic-api-examples",
+  "note": "Clearly labeled fictional examples used to demonstrate POST /api/applications and PATCH /api/applications/{id}/status without modifying input/practice-data.csv.",
+  "examples": [
+    {
+      "application_id": "APPLICATION-9001",
+      "role": "requester",
+      "status": "pending",
+      "submitted_date": "2026-12-29T10:00:00Z",
+      "reviewer_role": "recruiter",
+      "label": "SYNTHETIC_EXAMPLE_VALID_ISO"
+    },
+    {
+      "application_id": "APPLICATION-9002",
+      "role": "agent",
+      "status": "pending",
+      "submitted_date": "Submitted Date 6",
+      "reviewer_role": "viewer",
+      "label": "SYNTHETIC_EXAMPLE_VIEWER_READ_ONLY"
+    },
+    {
+      "application_id": "APPLICATION-9003",
+      "role": "owner",
+      "status": "open",
+      "submitted_date": "2026-12-29T11:30:00Z",
+      "reviewer_role": "recruiter",
+      "label": "SYNTHETIC_EXAMPLE_OPEN_STATE"
+    }
+  ]
+}
