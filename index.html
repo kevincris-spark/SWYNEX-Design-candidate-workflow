@@ -729,6 +729,14 @@
               </div>
 
               <div class="card">
+                <div class="card-top">
+                  <h2 class="card-title">SQLite Audit History</h2>
+                  <span class="pill closed" id="auditCountPill">0 events</span>
+                </div>
+                <div class="log-box" id="auditHistoryBox">Select a record to inspect persisted history.</div>
+              </div>
+
+              <div class="card">
                 <div class="card-top"><h2 class="card-title">Session Transition Log</h2></div>
                 <div class="log-box" id="sessionLogBox">No transitions tested in this session yet.</div>
               </div>
@@ -736,13 +744,73 @@
           </div>
         </section>
 
-        <!-- 3. APPLICATIONS EXPLORER -->
+        <!-- 3. APPLICATIONS EXPLORER + CREATE API -->
         <section id="view-applications" class="panel-view">
           <div class="card">
             <div class="card-top">
               <div>
-                <h2 class="card-title">Applications (24 Practice Records)</h2>
-                <div class="sub-muted">Click any record to inspect and test it in Candidate Workflow</div>
+                <h2 class="card-title">Create Synthetic Application (<code>POST /api/applications</code>)</h2>
+                <div class="sub-muted">Adds a labeled synthetic record to SQLite without modifying <code>input/practice-data.csv</code></div>
+              </div>
+              <button class="ctrl-btn" onclick="toggleCreateForm()" id="toggleCreateBtn">Show Form</button>
+            </div>
+            <div id="createApiPanel" style="display:none;">
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:var(--sp-4);">
+                <button class="ctrl-btn" onclick="fillApiPreset(0)">Preset: APPLICATION-9001</button>
+                <button class="ctrl-btn" onclick="fillApiPreset(1)">Preset: APPLICATION-9002</button>
+                <button class="ctrl-btn" onclick="fillApiPreset(2)">Preset: APPLICATION-9003</button>
+              </div>
+              <div class="form-row">
+                <div>
+                  <label class="field-lbl" for="cAppId">application_id</label>
+                  <input class="input" id="cAppId" value="APPLICATION-9001" />
+                </div>
+                <div>
+                  <label class="field-lbl" for="cRole">role</label>
+                  <select class="select" id="cRole">
+                    <option value="requester">requester</option>
+                    <option value="owner">owner</option>
+                    <option value="agent">agent</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl" for="cStatus">status</label>
+                  <select class="select" id="cStatus">
+                    <option value="pending">pending</option>
+                    <option value="open">open</option>
+                    <option value="closed">closed</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl" for="cReviewer">reviewer_role</label>
+                  <select class="select" id="cReviewer">
+                    <option value="recruiter">recruiter</option>
+                    <option value="viewer">viewer</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-lbl" for="cDate">submitted_date</label>
+                  <input class="input" id="cDate" value="2026-12-29T10:00:00Z" />
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:var(--sp-3);">
+                <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--text-soft); cursor:pointer;">
+                  <input type="checkbox" id="cStrictIso" /> Enforce <code>?strict_iso=true</code>
+                </label>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span class="pill" id="createHttpBadge">Ready</span>
+                  <button class="primary-btn" onclick="createSyntheticRecord()">POST /api/applications</button>
+                </div>
+              </div>
+              <pre id="createApiResp" style="margin:0;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:0.74rem;max-height:190px;overflow:auto;">Submit to view the live HTTP response JSON.</pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <h2 class="card-title" id="appsHeading">Applications (24 Practice Records)</h2>
+                <div class="sub-muted">Backed by SQLite (<code>GET /api/applications</code>) &middot; Click any record to inspect and test transitions</div>
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
                 <button class="ctrl-btn active" id="modeTableBtn" onclick="setExplorerMode('table')">Table</button>
@@ -770,7 +838,10 @@
           <div class="card">
             <div class="card-top">
               <h2 class="card-title">Supplied Data Dictionary &amp; Fields</h2>
-              <span class="pill closed">input/data-dictionary.csv</span>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="pill closed">input/data-dictionary.csv</span>
+                <a class="ctrl-btn" href="/api/openapi.json" target="_blank" style="text-decoration:none;height:30px;font-size:0.74rem;">OpenAPI JSON</a>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
@@ -825,7 +896,7 @@
           <div class="card">
             <div class="card-top">
               <div>
-                <h2 class="card-title">Validation Evidence</h2>
+                <h2 class="card-title">Workflow Validation Evidence</h2>
                 <div class="sub-muted">Loaded from <code>validation/validation-results.csv</code></div>
               </div>
               <span class="pill open" id="valPill">0 / 0 Passing</span>
@@ -834,6 +905,22 @@
               <table>
                 <thead><tr><th>ID</th><th>Test Case</th><th>Expected</th><th>Observed</th><th>Evidence</th><th>Status</th></tr></thead>
                 <tbody id="valTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <h2 class="card-title">Application API Validation Evidence</h2>
+                <div class="sub-muted">Loaded from <code>validation/api-validation-results.csv</code></div>
+              </div>
+              <span class="pill open" id="apiValPill">0 / 0 Passing</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Test Case</th><th>Expected</th><th>Observed</th><th>Evidence</th><th>Status</th></tr></thead>
+                <tbody id="apiValTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -851,21 +938,32 @@
               <div class="row-line"><span><strong>Placeholder dates</strong></span><span class="sub-muted">Preserved verbatim (never silently overwritten)</span></div>
               <div class="row-line"><span><strong>Role separation</strong></span><span class="sub-muted"><code>role</code> vs. <code>reviewer_role</code> kept distinct</span></div>
               <div class="row-line"><span><strong>Closed state</strong></span><span class="sub-muted">Strictly terminal and immutable</span></div>
-              <div class="row-line"><span><strong>Viewer role</strong></span><span class="sub-muted">Read-only (0 transition permissions)</span></div>
+              <div class="row-line"><span><strong>Viewer role</strong></span><span class="sub-muted">Read-only (<code>403</code> on status mutation)</span></div>
             </div>
 
             <div class="card">
-              <div class="card-top"><h2 class="card-title">Reproducibility &amp; CLI Commands</h2></div>
-              <div class="sub-muted" style="margin-bottom:var(--sp-3);">Run from the repository root:</div>
-              <pre style="margin:0;background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:0.78rem;line-height:1.65;overflow-x:auto;"># Start portal + live /api/transition
+              <div class="card-top"><h2 class="card-title">REST API Endpoints (Integrated)</h2></div>
+              <div class="row-line"><code>GET /health</code><span class="sub-muted">Health check &amp; SQLite count</span></div>
+              <div class="row-line"><code>GET /api/applications</code><span class="sub-muted">List &amp; filter records</span></div>
+              <div class="row-line"><code>POST /api/applications</code><span class="sub-muted">Create synthetic record</span></div>
+              <div class="row-line"><code>PATCH /api/applications/{id}/status</code><span class="sub-muted">Persist status (RBAC)</span></div>
+              <div class="row-line"><code>GET /api/applications/{id}/history</code><span class="sub-muted">SQLite audit history</span></div>
+              <div class="row-line"><code>GET /api/openapi.json</code><span class="sub-muted">OpenAPI 3.0.3 schema</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-top"><h2 class="card-title">Reproducibility &amp; CLI Commands</h2></div>
+            <div class="sub-muted" style="margin-bottom:var(--sp-3);">Run from the repository root:</div>
+            <pre style="margin:0;background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:0.78rem;line-height:1.65;overflow-x:auto;"># Start unified workflow + REST API portal on http://127.0.0.1:8080/
 py start_local.py
 
-# Regenerate outputs
+# Regenerate CLI workflow &amp; API outputs
 py src/workflow_engine.py --input input/practice-data.csv --output-dir output
+py src/export_outputs.py
 
-# Run validation unit tests
-py -m unittest -v tests/test_workflow.py</pre>
-            </div>
+# Run all validation tests (Workflow T01-T04 + API T01-T06)
+py -m unittest -v tests/test_workflow.py tests/test_api.py</pre>
           </div>
         </section>
       </div>
@@ -886,6 +984,8 @@ py -m unittest -v tests/test_workflow.py</pre>
     let records = [];
     let dictionary = [];
     let validation = [];
+    let apiValidation = [];
+    let apiPresets = [];
     let readmeText = "";
     let selectedId = "";
     let activeView = "overview";
@@ -1054,7 +1154,7 @@ py -m unittest -v tests/test_workflow.py</pre>
           </button>
           <button class="nav-btn ${activeView === "validation" ? "active" : ""}" onclick="goView('validation')">
             <span class="nav-btn-left">${icoSvg('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<span class="hide-col">Validation</span></span>
-            <span class="nav-count hide-col">${validation.length}</span>
+            <span class="nav-count hide-col">${validation.length + apiValidation.length}</span>
           </button>
           <button class="nav-btn ${activeView === "docs" ? "active" : ""}" onclick="goView('docs')">
             <span class="nav-btn-left">${icoSvg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>')}<span class="hide-col">Documentation</span></span>
@@ -1168,6 +1268,7 @@ py -m unittest -v tests/test_workflow.py</pre>
         selectedId = sel.value;
         renderDualLens();
         renderStateMachine();
+        loadAuditHistory();
       };
       document.getElementById("actorPicker").onchange = (e) => setRole(e.target.value);
     }
@@ -1209,22 +1310,86 @@ py -m unittest -v tests/test_workflow.py</pre>
       });
     }
 
+    async function loadAuditHistory() {
+      const box = document.getElementById("auditHistoryBox");
+      const pill = document.getElementById("auditCountPill");
+      if (!selectedId || !box) return;
+      try {
+        const resp = await fetch(`/api/applications/${encodeURIComponent(selectedId)}/history`);
+        if (!resp.ok) throw new Error("not ok");
+        const data = await resp.json();
+        const hist = data.history || [];
+        pill.textContent = `${hist.length} event${hist.length === 1 ? "" : "s"}`;
+        box.innerHTML = hist.map(h =>
+          `<div class="log-row"><strong>${h.from_status || "NEW"}&rarr;${h.to_status}</strong> &middot; ${h.acting_reviewer_role} &middot; <code>${h.code}</code><div class="sub-muted" style="font-size:0.68rem;">${h.changed_at}</div></div>`
+        ).join("");
+      } catch (_) {
+        pill.textContent = "offline";
+        box.textContent = "Audit history requires the local Python API server.";
+      }
+    }
+
+    function toggleCreateForm() {
+      const p = document.getElementById("createApiPanel");
+      const btn = document.getElementById("toggleCreateBtn");
+      const open = p.style.display === "none";
+      p.style.display = open ? "block" : "none";
+      btn.textContent = open ? "Hide Form" : "Show Form";
+    }
+
+    function fillApiPreset(idx) {
+      const ex = apiPresets[idx];
+      if (!ex) return;
+      document.getElementById("cAppId").value = ex.application_id;
+      document.getElementById("cRole").value = ex.role;
+      document.getElementById("cStatus").value = ex.status;
+      document.getElementById("cReviewer").value = ex.reviewer_role;
+      document.getElementById("cDate").value = ex.submitted_date;
+    }
+
+    async function createSyntheticRecord() {
+      const strict = document.getElementById("cStrictIso").checked;
+      const payload = {
+        application_id: document.getElementById("cAppId").value.trim(),
+        role: document.getElementById("cRole").value,
+        status: document.getElementById("cStatus").value,
+        reviewer_role: document.getElementById("cReviewer").value,
+        submitted_date: document.getElementById("cDate").value.trim(),
+      };
+      const resp = await fetch("/api/applications" + (strict ? "?strict_iso=true" : ""), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      const badge = document.getElementById("createHttpBadge");
+      badge.textContent = `HTTP ${resp.status}`;
+      badge.className = "pill " + (resp.ok ? "open" : "lock");
+      document.getElementById("createApiResp").textContent = JSON.stringify(data, null, 2);
+      if (resp.ok && data.record) {
+        records.push(data.record);
+        selectedId = data.record.application_id;
+        renderOverview();
+        populatePickers();
+        renderDualLens();
+        renderStateMachine();
+        renderSidebar();
+        renderExplorer();
+        loadAuditHistory();
+      }
+    }
+
     async function tryTransition(targetStatus) {
       const rec = records.find(r => r.application_id === selectedId);
       if (!rec) return;
       let res;
       try {
-        const resp = await fetch("/api/transition", {
-          method: "POST",
+        const resp = await fetch(`/api/applications/${encodeURIComponent(rec.application_id)}/status`, {
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            application_id: rec.application_id,
-            role: rec.role,
-            from_status: rec.status,
-            submitted_date: rec.submitted_date,
-            reviewer_role: rec.reviewer_role,
+            status: targetStatus,
             acting_reviewer_role: activeRole,
-            target_status: targetStatus,
           }),
         });
         const data = await resp.json();
@@ -1263,6 +1428,7 @@ py -m unittest -v tests/test_workflow.py</pre>
         renderSidebar();
         renderExplorer();
       }
+      loadAuditHistory();
     }
 
     function setExplorerMode(mode) {
@@ -1282,6 +1448,9 @@ py -m unittest -v tests/test_workflow.py</pre>
         (!rf || r.reviewer_role === rf)
       );
 
+      const appsH = document.getElementById("appsHeading");
+      if (appsH) appsH.textContent = `Applications (${records.length} Records)`;
+
       const box = document.getElementById("explorerBox");
       if (explorerMode === "kanban") {
         const lanes = [
@@ -1293,24 +1462,25 @@ py -m unittest -v tests/test_workflow.py</pre>
           const items = rows.filter(r => r.status === l.key);
           return `<div class="lane"><div class="lane-title"><span style="color:${l.color}">${l.title}</span><span class="pill">${items.length}</span></div><div class="lane-cards">${items.map(r => {
             const mono = r.role === "owner" ? "OW" : r.role === "agent" ? "AG" : "RQ";
-            return `<div class="rec-card ${r.application_id === selectedId ? "selected" : ""}" onclick="selectedId='${r.application_id}'; populatePickers(); renderDualLens(); renderStateMachine(); goView('workflow');">
+            return `<div class="rec-card ${r.application_id === selectedId ? "selected" : ""}" onclick="selectedId='${r.application_id}'; populatePickers(); renderDualLens(); renderStateMachine(); loadAuditHistory(); goView('workflow');">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                 <span style="display:flex;align-items:center;gap:8px;"><span class="mono-av av-${r.role}">${mono}</span><strong style="font-size:0.81rem;">${r.application_id}</strong></span>
                 ${needsRecruiter(r) ? '<span class="pill lock">locked</span>' : `<span class="pill">${r.reviewer_role}</span>`}
               </div>
-              <div class="sub-muted" style="margin-top:6px;">role: ${r.role} &middot; ${r.submitted_date}</div>
+              <div class="sub-muted" style="margin-top:6px;">role: ${r.role} &middot; ${r.submitted_date}${r.source === "synthetic_api" ? " &middot; API" : ""}</div>
             </div>`;
           }).join("")}</div></div>`;
         }).join("")}</div>`;
       } else {
-        box.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Application</th><th>Role</th><th>Status</th><th>Submitted Date</th><th>Reviewer</th><th>State Access</th></tr></thead><tbody>${rows.map(r => {
+        box.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Application</th><th>Role</th><th>Status</th><th>Submitted Date</th><th>Reviewer</th><th>Source</th><th>State Access</th></tr></thead><tbody>${rows.map(r => {
           const mono = r.role === "owner" ? "OW" : r.role === "agent" ? "AG" : "RQ";
-          return `<tr style="cursor:pointer" onclick="selectedId='${r.application_id}'; populatePickers(); renderDualLens(); renderStateMachine(); goView('workflow');">
+          return `<tr style="cursor:pointer" onclick="selectedId='${r.application_id}'; populatePickers(); renderDualLens(); renderStateMachine(); loadAuditHistory(); goView('workflow');">
             <td><span style="display:inline-flex;align-items:center;gap:9px;"><span class="mono-av av-${r.role}">${mono}</span><code>${r.application_id}</code></span></td>
             <td>${r.role}</td>
             <td><span class="pill ${r.status}">${r.status}</span></td>
             <td>${r.submitted_date}</td>
             <td>${r.reviewer_role}</td>
+            <td><span class="pill ${r.source === "synthetic_api" ? "open" : ""}">${r.source || "supplied_csv"}</span></td>
             <td>${needsRecruiter(r) ? '<span class="pill lock">Needs Recruiter</span>' : r.status === "closed" ? '<span class="pill closed">Terminal</span>' : '<span class="pill open">Actionable</span>'}</td>
           </tr>`;
         }).join("")}</tbody></table></div>`;
@@ -1332,6 +1502,13 @@ py -m unittest -v tests/test_workflow.py</pre>
       const passed = validation.filter(v => (v.pass_fail || "").toUpperCase() === "PASS").length;
       document.getElementById("valPill").textContent = `${passed} / ${validation.length} Passing`;
       document.getElementById("valTableBody").innerHTML = validation.map(v => {
+        const st = (v.pass_fail || "PENDING").toUpperCase();
+        return `<tr><td><code>${v.test_id}</code></td><td>${v.test_case}</td><td>${v.expected}</td><td>${v.observed}</td><td><code>${v.evidence}</code></td><td><span class="pill ${st === "PASS" ? "open" : st === "FAIL" ? "lock" : "pending"}">${st}</span></td></tr>`;
+      }).join("");
+
+      const apiPassed = apiValidation.filter(v => (v.pass_fail || "").toUpperCase() === "PASS").length;
+      document.getElementById("apiValPill").textContent = `${apiPassed} / ${apiValidation.length} Passing`;
+      document.getElementById("apiValTableBody").innerHTML = apiValidation.map(v => {
         const st = (v.pass_fail || "PENDING").toUpperCase();
         return `<tr><td><code>${v.test_id}</code></td><td>${v.test_case}</td><td>${v.expected}</td><td>${v.observed}</td><td><code>${v.evidence}</code></td><td><span class="pill ${st === "PASS" ? "open" : st === "FAIL" ? "lock" : "pending"}">${st}</span></td></tr>`;
       }).join("");
@@ -1358,15 +1535,24 @@ py -m unittest -v tests/test_workflow.py</pre>
       document.body.classList.toggle("dark", isDark);
       document.getElementById("themeToggle").textContent = isDark ? "Light Mode" : "Dark Mode";
 
-      const [pCsv, dCsv, vCsv, md] = await Promise.all([
-        fetch("/input/practice-data.csv").then(r => r.text()),
+      const [apiList, dCsv, vCsv, apiVCsv, exJson, md] = await Promise.all([
+        fetch("/api/applications").then(r => r.ok ? r.json() : null).catch(() => null),
         fetch("/input/data-dictionary.csv").then(r => r.text()),
         fetch("/validation/validation-results.csv").then(r => r.text()),
+        fetch("/validation/api-validation-results.csv").then(r => r.ok ? r.text() : "").catch(() => ""),
+        fetch("/data/synthetic-examples.json").then(r => r.ok ? r.json() : { examples: [] }).catch(() => ({ examples: [] })),
         fetch("/README.md").then(r => r.text()).catch(() => ""),
       ]);
-      records = parseCSV(pCsv);
+      if (apiList && Array.isArray(apiList.records)) {
+        records = apiList.records;
+      } else {
+        const pCsv = await fetch("/input/practice-data.csv").then(r => r.text());
+        records = parseCSV(pCsv);
+      }
       dictionary = parseCSV(dCsv);
       validation = parseCSV(vCsv);
+      apiValidation = parseCSV(apiVCsv);
+      apiPresets = exJson.examples || [];
       readmeText = md;
       if (records.length) selectedId = records[0].application_id;
 
@@ -1377,6 +1563,7 @@ py -m unittest -v tests/test_workflow.py</pre>
       renderStateMachine();
       renderExplorer();
       renderDictionaryAndValidation();
+      loadAuditHistory();
       setRole("recruiter");
     }
 
