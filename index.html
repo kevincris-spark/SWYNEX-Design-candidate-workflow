@@ -455,7 +455,7 @@
               <line x1="4" y1="17" x2="20" y2="17"></line>
             </svg>
           </button>
-          <h1 class="page-heading" id="topHeading">Workflow &amp; API</h1>
+          <h1 class="page-heading" id="topHeading">Overview</h1>
           <div class="crumb" id="originCrumb"></div>
         </div>
         <div class="topbar-right">
@@ -464,8 +464,52 @@
       </header>
 
       <div class="workspace">
+        <!-- 0. OVERVIEW DASHBOARD -->
+        <section id="view-overview" class="panel-view active">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="grid-bento">
+            <div class="card">
+              <div class="card-top">
+                <div>
+                  <h2 class="card-title">Pipeline Volume by Submitted Date</h2>
+                  <div class="sub-muted">Live totals from SQLite (<code>input/practice-data.csv</code> baseline)</div>
+                </div>
+                <button class="ctrl-btn" onclick="goView('records', 'all')">View Records</button>
+              </div>
+              <div style="display:flex; gap:16px; font-size:0.75rem; color:var(--muted); font-weight:600; margin-bottom:6px;">
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--blue);margin-right:6px;"></span>Total Records</span>
+                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--green);margin-right:6px;"></span>Recruiter-Actionable</span>
+              </div>
+              <div id="barChartBox"></div>
+              <div style="margin-top:var(--sp-4); padding-bottom:6px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; font-size:0.71rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">
+                <span>Application &amp; Reviewer Roles</span><span>Count</span>
+              </div>
+              <div id="roleList"></div>
+            </div>
+
+            <div style="display:grid; gap:var(--sp-5); align-content:start;">
+              <div class="card">
+                <div class="card-top" style="margin-bottom:var(--sp-2);">
+                  <h2 class="card-title">Status &amp; Source Breakdown</h2>
+                </div>
+                <div class="stacked" id="stackedBar"></div>
+                <div id="breakdownRows"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-top">
+                  <h2 class="card-title">Candidate &harr; Recruiter State Map</h2>
+                  <button class="primary-btn" style="height:30px;padding:0 12px;font-size:0.73rem;" onclick="goView('workflow')">Open Workflow</button>
+                </div>
+                <div id="stateMapList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- 1. WORKFLOW & STATUS API -->
-        <section id="view-workflow" class="panel-view active">
+        <section id="view-workflow" class="panel-view">
           <div class="grid-studio">
             <div class="card">
               <div class="card-top">
@@ -749,33 +793,6 @@
 
         <!-- 4. RESULT & VALIDATION -->
         <section id="view-result" class="panel-view">
-          <div class="kpi-grid" id="kpiGrid"></div>
-
-          <div class="grid-bento">
-            <div class="card">
-              <div class="card-top">
-                <div>
-                  <h2 class="card-title">Pipeline Volume by Submitted Date</h2>
-                  <div class="sub-muted">Live totals from SQLite (<code>input/practice-data.csv</code> baseline)</div>
-                </div>
-                <button class="ctrl-btn" onclick="goView('records')">View Records</button>
-              </div>
-              <div style="display:flex; gap:16px; font-size:0.75rem; color:var(--muted); font-weight:600; margin-bottom:6px;">
-                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--blue);margin-right:6px;"></span>Total Records</span>
-                <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--green);margin-right:6px;"></span>Recruiter-Actionable</span>
-              </div>
-              <div id="barChartBox"></div>
-            </div>
-
-            <div class="card">
-              <div class="card-top" style="margin-bottom:var(--sp-2);">
-                <h2 class="card-title">Status &amp; Source Breakdown</h2>
-              </div>
-              <div class="stacked" id="stackedBar"></div>
-              <div id="breakdownRows"></div>
-            </div>
-          </div>
-
           <div class="card">
             <div class="card-top">
               <div>
@@ -830,6 +847,7 @@
       closed: { candidate: "Processing Complete (Final)", recruiter: "Archived / Closed", terminal: true },
     };
     const TITLES = {
+      overview: "Overview",
       workflow: "Workflow & API",
       records: "Records & Create",
       assumptions: "Assumptions & Inputs",
@@ -842,10 +860,10 @@
     let apiValidation = [];
     let apiPresets = [];
     let selectedId = "";
-    let activeView = "workflow";
+    let activeView = "overview";
     let activeRole = "recruiter";
     let explorerMode = "table";
-    let historyTrail = ["workflow"];
+    let historyTrail = ["overview"];
     let sessionLog = [];
 
     function parseCSV(text) {
@@ -966,6 +984,9 @@
     function renderSidebar() {
       document.getElementById("sidebarNav").innerHTML = `
         <div class="nav-group">
+          <button class="nav-btn ${activeView === "overview" ? "active" : ""}" onclick="goView('overview')">
+            <span class="nav-btn-left">${icoSvg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}<span class="hide-col">Overview</span></span>
+          </button>
           <button class="nav-btn ${activeView === "workflow" ? "active" : ""}" onclick="goView('workflow')">
             <span class="nav-btn-left">${icoSvg('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 8.5L15.5 15.5"/>')}<span class="hide-col">Workflow &amp; API</span></span>
           </button>
@@ -1051,6 +1072,25 @@
         { label: "Closed / Terminal", val: `${closedC} (${closedPct}%)`, cls: "blue" },
         { label: "Source: synthetic_api", val: `${apiC}`, cls: "blue" },
       ].map(b => `<div class="row-line"><span>${b.label}</span><span class="pill ${b.cls}">${b.val}</span></div>`).join("");
+
+      document.getElementById("roleList").innerHTML = [
+        { label: "Owner (application role)", count: records.filter(r => r.role === "owner").length },
+        { label: "Agent (application role)", count: records.filter(r => r.role === "agent").length },
+        { label: "Requester (application role)", count: records.filter(r => r.role === "requester").length },
+        { label: "Recruiter (reviewer_role)", count: records.filter(r => r.reviewer_role === "recruiter").length },
+        { label: "Viewer (reviewer_role)", count: records.filter(r => r.reviewer_role === "viewer").length },
+      ].map(r => `<div class="row-line"><span>${r.label}</span><strong>${r.count}</strong></div>`).join("");
+
+      document.getElementById("stateMapList").innerHTML = ["pending", "open", "closed"].map(k => `
+        <div class="row-line">
+          <div>
+            <span class="pill ${k}">${k}</span>
+            <div class="sub-muted" style="margin-top:4px;">Candidate: ${STATE_MAP[k].candidate}</div>
+            <div class="sub-muted">Recruiter: ${STATE_MAP[k].recruiter}</div>
+          </div>
+          <button class="ctrl-btn" style="height:28px;font-size:0.72rem;" onclick="goView('workflow')">Test</button>
+        </div>
+      `).join("");
     }
 
     function populatePickers() {
